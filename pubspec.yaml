@@ -1,7 +1,7 @@
 name: xingqiong_wenku
 description: "星穹文库 —— 支持多书源、可换源、本地导入、自定义壁纸与多主题的小说阅读器。"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
