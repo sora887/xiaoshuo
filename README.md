@@ -6,6 +6,13 @@
 - 框架：Flutter（`flutter pub` + Android，`flutter build apk --release` 出包）
 - 定位：**自用 / 本地阅读**，不对外发行
 
+> ⚠️ **免责声明**：本项目仅为学习与个人技术研究，不提供、不存储任何小说内容；内置书源仅为技术示例，内容版权归原作者所有，请支持正版。完整声明见 [DISCLAIMER.md](DISCLAIMER.md)。
+
+## 下载
+
+- **GitHub Releases**（APK）：<https://github.com/sora887/xiaoshuo/releases>
+- 最新产物也在 Actions 的 Artifacts 里：<https://github.com/sora887/xiaoshuo/actions>
+
 ## 功能
 
 - **多书源搜索**：内置「轻小说文库」「爱下电子书」，以及「笔趣阁 / 顶点 / 69书吧」通用模板源；可一键启用 / 禁用、在线测试。
