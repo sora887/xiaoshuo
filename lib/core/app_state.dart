@@ -143,13 +143,23 @@ class AppState extends ChangeNotifier {
   // ---- 书源 ---------------------------------------------------------------
   List<BookSource> allSources() {
     final out = <BookSource>[...sourceManager.builtin()];
-    for (final r in [...sourceManager.defaultRules(), ...customRules]) {
+    for (final r in allRules()) {
       out.add(sourceManager.ofRule(r));
     }
     return out;
   }
 
-  List<SourceRule> allRules() => [...sourceManager.defaultRules(), ...customRules];
+  /// 全部规则源；自定义规则与内置规则 id 相同时，自定义优先（避免重复条目）。
+  List<SourceRule> allRules() {
+    final map = <String, SourceRule>{};
+    for (final r in sourceManager.defaultRules()) {
+      map[r.id] = r;
+    }
+    for (final r in customRules) {
+      map[r.id] = r;
+    }
+    return map.values.toList();
+  }
 
   bool isRuleEnabled(String id) =>
       enabledRuleIds.contains(id) || (!disabledSourceIds.contains(id));
@@ -187,6 +197,20 @@ class AppState extends ChangeNotifier {
       customRules.add(rule);
     }
     persist();
+  }
+
+  /// 批量导入书源（自动去重 id，返回真正新增的数量）。
+  int importRules(List<SourceRule> rules) {
+    var n = 0;
+    for (final r in rules) {
+      final exists =
+          customRules.any((x) => x.id == r.id) || sourceManager.defaultRules().any((x) => x.id == r.id);
+      if (exists) continue;
+      customRules.add(r);
+      n++;
+    }
+    if (n > 0) persist();
+    return n;
   }
 
   void deleteRule(String id) {

@@ -125,14 +125,22 @@ class SourceRule {
       );
 }
 
+/// 多备选选择器：'a|b|c' 依次尝试，取第一个非空结果。
+List<String> _selList(String sel) => sel
+    .split('|')
+    .map((s) => s.trim())
+    .where((s) => s.isNotEmpty)
+    .toList();
+
 String _pick(dom.Element e, String sel, String attr) {
-  if (sel.isEmpty) return '';
-  if (attr.isNotEmpty) {
-    final el = e.querySelector(sel);
-    return el?.attributes[attr]?.trim() ?? '';
+  for (final s in _selList(sel)) {
+    if (s.isEmpty) continue;
+    final el = e.querySelector(s);
+    if (el == null) continue;
+    final v = attr.isNotEmpty ? (el.attributes[attr]?.trim() ?? '') : el.text.trim();
+    if (v.isNotEmpty) return v;
   }
-  final el = e.querySelector(sel);
-  return el?.text.trim() ?? '';
+  return '';
 }
 
 /// 通用规则源实现。缺失字段时按保守方式兜底，避免崩溃。
@@ -145,16 +153,38 @@ class RuleSource extends BookSource {
   @override
   String get name => rule.name;
   @override
-  String get description => '规则源 · ${rule.base}';
+  String get description => '规则源 · ${bases.first}';
   @override
   SourceKind get kind => SourceKind.custom;
   @override
-  String? get homepage => rule.base;
+  String? get homepage => bases.first;
 
-  String abs(String u) => resolveUrl(rule.base, u);
+  /// 支持多个域名（逗号分隔），逐个尝试直到成功——小说站换域名极频繁。
+  List<String> get bases => rule.base
+      .split(',')
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList()
+      .map((s) => s.endsWith('/') ? s : '$s/')
+      .toList();
+
+  String abs(String u, [String? base]) => resolveUrl(base ?? bases.first, u);
+
+  /// 依次尝试所有域名，返回第一个成功的结果。
+  Future<T> _tryAll<T>(Future<T> Function(String base) run) async {
+    Object? lastErr;
+    for (final b in bases) {
+      try {
+        return await run(b);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw Exception('${rule.name}：所有域名均失败（$lastErr）');
+  }
 
   Future<String> _fetch(String url, {String? referer}) async {
-    final html = await fetchHtml(url, charset: rule.charset, referer: referer ?? rule.base);
+    final html = await fetchHtml(url, charset: rule.charset, referer: referer ?? bases.first);
     if (html.isEmpty) throw Exception('源 $name 返回空内容');
     return html;
   }
@@ -163,40 +193,71 @@ class RuleSource extends BookSource {
 
   @override
   Future<List<SearchResult>> search(String keyword) async {
-    final url = abs(rule.searchUrl.replaceAll('{kw}', Uri.encodeComponent(keyword)));
-    final doc = _doc(await _fetch(url));
-    final out = <SearchResult>[];
-    for (final e in doc.querySelectorAll(rule.searchListSel)) {
-      final title = _pick(e, rule.titleSel, '');
-      final href = _pick(e, rule.bookUrlSel, 'href');
-      if (title.isEmpty || href.isEmpty) continue;
-      out.add(SearchResult(
-        sourceId: id,
-        bookId: abs(href),
-        title: title,
-        author: _pick(e, rule.authorSel, ''),
-        cover: _pick(e, rule.coverSel, rule.coverAttr).isEmpty
-            ? null
-            : abs(_pick(e, rule.coverSel, rule.coverAttr)),
-        intro: _pick(e, rule.introSel, ''),
-      ));
+    final templates = rule.searchUrl
+        .split('|')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    return _tryAll((base) async {
+      Object? lastErr;
+      for (final tpl in templates) {
+        try {
+          final url = abs(tpl.replaceAll('{kw}', Uri.encodeComponent(keyword)), base);
+          final doc = _doc(await _fetch(url, referer: base));
+          final out = <SearchResult>[];
+          for (final sel in _selList(rule.searchListSel)) {
+            for (final e in doc.querySelectorAll(sel)) {
+              final title = _pick(e, rule.titleSel, '');
+              final href = _pick(e, rule.bookUrlSel, 'href');
+              if (title.isEmpty || href.isEmpty) continue;
+              out.add(SearchResult(
+                sourceId: id,
+                bookId: abs(href, base),
+                title: title,
+                author: _pick(e, rule.authorSel, ''),
+                cover: _pick(e, rule.coverSel, rule.coverAttr).isEmpty
+                    ? null
+                    : abs(_pick(e, rule.coverSel, rule.coverAttr), base),
+                intro: _pick(e, rule.introSel, ''),
+              ));
+            }
+            if (out.isNotEmpty) break;
+          }
+          if (out.isNotEmpty) return out;
+          lastErr = Exception('未匹配到结果');
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr ?? Exception('未匹配到结果');
+    });
+  }
+
+  List<Chapter> _chapters(dom.Document doc, String base) {
+    final out = <Chapter>[];
+    var i = 0;
+    for (final sel in _selList(rule.tocListSel)) {
+      for (final e in doc.querySelectorAll(sel)) {
+        final a = e.localName == 'a' ? e : e.querySelector('a');
+        final h = a?.attributes['href']?.trim() ?? '';
+        final t = (a?.text ?? e.text).trim();
+        if (h.isEmpty || t.isEmpty) continue;
+        out.add(Chapter(id: abs(h, base), title: t, index: i++));
+      }
+      if (out.isNotEmpty) return out;
     }
-    if (out.isEmpty) throw Exception('源 $name 未匹配到结果（可能需要调整规则或换源）');
     return out;
   }
 
   @override
   Future<BookMeta> detail(SearchResult r) async {
-    final url = rule.tocUrl.replaceAll('{bookUrl}', r.bookId);
-    final doc = _doc(await _fetch(url, referer: rule.base));
-    final chapters = <Chapter>[];
-    var i = 0;
-    for (final a in doc.querySelectorAll(rule.tocListSel)) {
-      final t = a.text.trim();
-      final h = a.attributes['href']?.trim() ?? '';
-      if (t.isEmpty || h.isEmpty) continue;
-      chapters.add(Chapter(id: abs(h), title: t, index: i++));
-    }
+    final chapters = await _tryAll((base) async {
+      final url = rule.tocUrl.replaceAll('{bookUrl}', r.bookId);
+      final doc = _doc(await _fetch(url, referer: base));
+      final list = _chapters(doc, base);
+      if (list.isEmpty) throw Exception('未匹配到目录');
+      return list;
+    });
     return BookMeta(
       id: '$id|${r.bookId}',
       sourceId: id,
@@ -212,72 +273,216 @@ class RuleSource extends BookSource {
 
   @override
   Future<String> chapterContent(BookMeta book, Chapter chapter) async {
-    final url = rule.contentUrl.replaceAll('{chapterUrl}', chapter.id);
-    final doc = _doc(await _fetch(url, referer: rule.base));
-    final el = doc.querySelector(rule.contentSel);
-    if (el == null) throw Exception('未找到正文（contentSel 不匹配）');
-    return cleanChapterText(htmlToText(el.outerHtml));
+    return _tryAll((base) async {
+      final url = rule.contentUrl.replaceAll('{chapterUrl}', chapter.id);
+      final doc = _doc(await _fetch(url, referer: base));
+      for (final sel in _selList(rule.contentSel)) {
+        final el = doc.querySelector(sel);
+        if (el == null) continue;
+        final t = cleanChapterText(htmlToText(el.outerHtml));
+        if (t.trim().length > 20) return t;
+      }
+      throw Exception('未找到正文（contentSel 不匹配）');
+    });
   }
 }
 
 /// 内置规则源的默认模板（可被用户在设置里编辑）。
+///
+/// 说明：
+/// - `base` 支持逗号分隔的多个域名，会按顺序自动尝试，直到某个可用；
+/// - 各选择器支持 `|` 分隔的多个备选，按顺序取第一个命中；
+/// - `searchUrl` 支持 `|` 分隔的多个搜索地址模板。
 const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_1',
     name: '笔趣阁 · 通用模板',
-    base: 'https://www.xbiquge.la/',
+    base: 'https://www.xbiquge.la/, https://www.xbiquge.info/, https://www.xbiquge.cc/, https://www.bqg5200.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}',
-    searchListSel: '.result-item',
-    titleSel: '.result-game-item-title a',
-    authorSel: '.result-game-item-info p',
-    coverSel: '',
+    searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a|.bookbox h4 a|dt a',
+    authorSel: '.result-game-item-info p|.bookauthor|span.s2',
+    coverSel: '.result-game-item-pic img|.bookbox img|img',
     coverAttr: 'src',
-    bookUrlSel: '.result-game-item-title a',
-    introSel: '.result-game-item-desc',
+    bookUrlSel: '.result-game-item-title a|h3 a|.bookbox h4 a|dt a',
+    introSel: '.result-game-item-desc|.bookintro|span.s3',
     tocUrl: '{bookUrl}',
-    tocListSel: '#list dd a',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a|dl dd a',
     chapterSel: 'a',
     contentUrl: '{chapterUrl}',
-    contentSel: '#content',
+    contentSel: '#content|.content|div.chapter-content',
   ),
   SourceRule(
     id: 'bg_2',
-    name: '顶点小说 · 通用模板',
-    base: 'https://www.x23us.cc/',
+    name: '顶点中文 · 通用模板',
+    base: 'https://www.23us.cc/, https://x23us.com/, https://dddxs.com/, https://www.dddxs.com/',
     charset: 'utf8',
-    searchUrl: '/search.html?searchtype=all&keyword={kw}',
-    searchListSel: '.result-list .result-item',
-    titleSel: '.result-game-item-title a',
-    authorSel: '.result-game-item-info p',
-    coverSel: '',
+    searchUrl: '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
+    searchListSel: '.result-list .result-item|.result-item|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a',
+    authorSel: '.result-game-item-info p|.bookauthor',
+    coverSel: '.result-game-item-pic img|img',
     coverAttr: 'src',
-    bookUrlSel: '.result-game-item-title a',
-    introSel: '.result-game-item-desc',
+    bookUrlSel: '.result-game-item-title a|h3 a',
+    introSel: '.result-game-item-desc|.bookintro',
     tocUrl: '{bookUrl}',
-    tocListSel: '#list dd a',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
     chapterSel: 'a',
     contentUrl: '{chapterUrl}',
-    contentSel: '#content',
+    contentSel: '#content|.content|div.chapter-content',
   ),
   SourceRule(
     id: 'bg_3',
     name: '69书吧 · 通用模板',
-    base: 'https://www.69shu.com/',
+    base: 'https://www.69shuba.com/, https://www.69shu.com/, https://69shuba.cx/',
     charset: 'utf8',
-    searchUrl: '/search.php?searchkey={kw}',
-    searchListSel: '.search-list li',
-    titleSel: '.s2 a',
-    authorSel: '.s4',
-    coverSel: '',
+    searchUrl: '/search.php?searchkey={kw}|/search.php?keyword={kw}',
+    searchListSel: '.search-list li|div.search-result li|.result-item',
+    titleSel: '.s2 a|h4 a|.result-game-item-title a',
+    authorSel: '.s4|.bookauthor|.result-game-item-info p',
+    coverSel: 'img',
     coverAttr: 'src',
-    bookUrlSel: '.s2 a',
-    introSel: '.s3',
+    bookUrlSel: '.s2 a|h4 a|.result-game-item-title a',
+    introSel: '.s3|.bookintro',
     tocUrl: '{bookUrl}',
-    tocListSel: '#list dl dd a',
+    tocListSel: '#list dl dd a|#list dd a|div.listmain dl dd a',
     chapterSel: 'a',
     contentUrl: '{chapterUrl}',
-    contentSel: '#content',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_4',
+    name: '新笔趣阁',
+    base: 'https://www.xbiquge.info/, https://www.xbiquge.la/, https://www.xbiquge.cc/',
+    charset: 'utf8',
+    searchUrl: '/search.php?keyword={kw}',
+    searchListSel: '.result-item|.result-item .bookbox',
+    titleSel: '.result-game-item-title a|h3 a|.bookbox h4 a',
+    authorSel: '.result-game-item-info p|.bookauthor',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a|.bookbox h4 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_5',
+    name: '全本小说',
+    base: 'https://quanben5.com/, https://www.quanbenxiaoshuo.com/, https://quanben.cc/',
+    charset: 'utf8',
+    searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
+    searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a|.bookbox h4 a',
+    authorSel: '.result-game-item-info p|.bookauthor',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a|.bookbox h4 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_6',
+    name: '顶点小说',
+    base: 'https://www.wxsy.net/, https://dddxs.net/, https://www.dddxs.net/',
+    charset: 'utf8',
+    searchUrl: '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
+    searchListSel: '.result-list .result-item|.result-item',
+    titleSel: '.result-game-item-title a|h3 a',
+    authorSel: '.result-game-item-info p|.bookauthor',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_7',
+    name: '爱看小说',
+    base: 'https://www.aikanshu.com/, https://www.aikanxs.com/, https://www.aitui.com/',
+    charset: 'utf8',
+    searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
+    searchListSel: '.result-item|.search-list li|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a|.s2 a',
+    authorSel: '.result-game-item-info p|.bookauthor|.s4',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a|.s2 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_8',
+    name: '去读书',
+    base: 'https://www.qudushu.com/, https://www.qudushu.net/',
+    charset: 'utf8',
+    searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
+    searchListSel: '.result-item|.search-list li|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a|.s2 a',
+    authorSel: '.result-game-item-info p|.bookauthor|.s4',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a|.s2 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_9',
+    name: '和图书',
+    base: 'https://www.hetushu.com/, https://www.shuhaiwang.com/',
+    charset: 'utf8',
+    searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
+    searchListSel: '.result-item|.search-list li|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a|.s2 a',
+    authorSel: '.result-game-item-info p|.bookauthor|.s4',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a|.s2 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
+  ),
+  SourceRule(
+    id: 'bg_10',
+    name: '思路客',
+    base: 'https://www.siluke.com/, https://www.sudugu.co/',
+    charset: 'utf8',
+    searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
+    searchListSel: '.result-item|.search-list li|div.result-game-item',
+    titleSel: '.result-game-item-title a|h3 a|.s2 a',
+    authorSel: '.result-game-item-info p|.bookauthor|.s4',
+    coverSel: '.result-game-item-pic img|img',
+    coverAttr: 'src',
+    bookUrlSel: '.result-game-item-title a|h3 a|.s2 a',
+    introSel: '.result-game-item-desc|.bookintro',
+    tocUrl: '{bookUrl}',
+    tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
+    chapterSel: 'a',
+    contentUrl: '{chapterUrl}',
+    contentSel: '#content|.content|div.chapter-content',
   ),
 ];
 

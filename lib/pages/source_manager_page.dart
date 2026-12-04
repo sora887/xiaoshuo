@@ -1,9 +1,13 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
 import '../core/app_theme.dart';
 import '../models/source.dart';
+import '../sources/legado_import.dart';
 import '../widgets/common.dart';
 
 class SourceManagerPage extends StatelessWidget {
@@ -26,6 +30,11 @@ class SourceManagerPage extends StatelessWidget {
                   IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.arrow_back_rounded, color: theme.ink)),
                   Text('书源管理', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: theme.ink)),
                   const Spacer(),
+                  IconButton(
+                    tooltip: '导入书源 JSON',
+                    onPressed: () => _importJson(context, state),
+                    icon: Icon(Icons.file_download_outlined, color: theme.ink),
+                  ),
                   TextButton.icon(
                     onPressed: () => _addRule(context, state),
                     icon: const Icon(Icons.add_rounded, size: 18),
@@ -68,6 +77,96 @@ class SourceManagerPage extends StatelessWidget {
       if (!context.mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('「${s.name}」不可用：$e')));
     }
+  }
+
+  Future<void> _importJson(BuildContext context, AppState state) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final theme = state.theme;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: theme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(width: 36, height: 4, decoration: BoxDecoration(color: theme.line, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const Icon(Icons.folder_open_rounded),
+                title: const Text('从文件导入 .json'),
+                subtitle: const Text('源阅读 / 阅读 导出的书源文件'),
+                onTap: () => Navigator.pop(context, 'file'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.content_paste_rounded),
+                title: const Text('粘贴 JSON 文本'),
+                subtitle: const Text('直接粘贴书源内容'),
+                onTap: () => Navigator.pop(context, 'text'),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+
+    String? text;
+    if (choice == 'file') {
+      try {
+        final res = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['json'],
+        );
+        if (res == null || res.files.isEmpty || res.files.first.path == null) return;
+        text = await File(res.files.first.path!).readAsString();
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text('选择文件失败：$e')));
+        return;
+      }
+    } else {
+      text = await _pasteDialog(context);
+      if (text == null || text.trim().isEmpty) return;
+    }
+
+    try {
+      final res = parseLegadoJson(text);
+      final n = state.importRules(res.rules);
+      final msg = '已导入 $n 个书源'
+          '${res.skipped.isEmpty ? "" : "，跳过 ${res.skipped.length} 个（依赖 JS 规则，不支持）"}';
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('导入失败：$e')));
+    }
+  }
+
+  Future<String?> _pasteDialog(BuildContext context) async {
+    final ctl = TextEditingController();
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('粘贴书源 JSON'),
+        content: TextField(
+          controller: ctl,
+          maxLines: 8,
+          minLines: 5,
+          style: const TextStyle(fontSize: 12),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('导入')),
+        ],
+      ),
+    );
+    ctl.dispose();
+    return res;
   }
 
   Future<void> _addRule(BuildContext context, AppState state) async {
@@ -255,9 +354,12 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
                 children: [
                   Text('说明：{kw}=搜索词，{bookUrl}=书籍链接，{chapterUrl}=章节链接。选择器用 CSS 语法。',
                       style: TextStyle(fontSize: 12, color: theme.sub, height: 1.5)),
+                  const SizedBox(height: 4),
+                  Text('多个域名用「,」分隔（自动逐个尝试）；选择器可用「|」分隔多个备选；搜索地址模板也可写多个用「|」分隔。',
+                      style: TextStyle(fontSize: 11.5, color: theme.sub.withOpacity(0.75), height: 1.5)),
                   const SizedBox(height: 12),
                   _field(theme, '名称', 'name'),
-                  _field(theme, '站点根地址（以 / 结尾）', 'base'),
+                  _field(theme, '站点根地址（多个用逗号分隔）', 'base'),
                   _field(theme, '编码（utf8 / gbk）', 'charset'),
                   _field(theme, '搜索地址模板', 'searchUrl'),
                   _field(theme, '搜索结果列表选择器', 'searchListSel'),
