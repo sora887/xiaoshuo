@@ -5,6 +5,7 @@ import '../core/app_state.dart';
 import '../models/book.dart';
 import '../widgets/common.dart';
 import 'book_detail_page.dart';
+import 'source_manager_page.dart';
 
 class SearchPage extends StatefulWidget {
   final String? initialKeyword;
@@ -88,18 +89,12 @@ class _SearchPageState extends State<SearchPage> {
                       }),
                     if (_loading) _LoadingList(),
                     if (_error != null && !_loading)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 40),
-                        child: Center(
-                          child: Column(
-                            children: [
-                              const EmptyBooks(message: ''),
-                              const SizedBox(height: 8),
-                              Text(_error!, textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 13, color: theme.sub)),
-                            ],
-                          ),
+                      _SearchEmpty(
+                        message: _error!,
+                        onSources: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SourceManagerPage()),
                         ),
+                        onBack: () => Navigator.of(context).pop(),
                       ),
                     if (_results.isNotEmpty) ...[
                       Text('“$_lastQuery” 的结果（${_results.length}）',
@@ -298,6 +293,46 @@ class _ResultRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SearchEmpty extends StatelessWidget {
+  final String message;
+  final VoidCallback onSources;
+  final VoidCallback onBack;
+  const _SearchEmpty({required this.message, required this.onSources, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.only(top: 30),
+      child: Column(
+        children: [
+          const EmptyBooks(message: ''),
+          const SizedBox(height: 14),
+          Text(message, textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5, color: c.withOpacity(0.65), height: 1.5)),
+          const SizedBox(height: 8),
+          Text('在线书源常因反爬 / 关站 / 换域名而失效，可换源重试，或改用本地导入',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: c.withOpacity(0.45), height: 1.5)),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton.icon(
+                onPressed: onSources,
+                icon: const Icon(Icons.tune_rounded, size: 17),
+                label: const Text('换源 / 管理书源'),
+              ),
+              const SizedBox(width: 10),
+              TextButton(onPressed: onBack, child: const Text('返回')),
+            ],
+          ),
+        ],
       ),
     );
   }
