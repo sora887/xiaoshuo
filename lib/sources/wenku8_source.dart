@@ -99,7 +99,7 @@ class Wenku8Source extends BookSource {
     final doc = _doc(html);
     final el = doc.querySelector('#content');
     if (el == null) throw Exception('未找到正文内容');
-    final text = cleanChapterText(el.text);
+    final text = cleanChapterText(htmlToText(el.outerHtml));
     if (text.isEmpty || text.contains('本站正式关闭')) {
       throw Exception('该章节已下线或站点关闭');
     }

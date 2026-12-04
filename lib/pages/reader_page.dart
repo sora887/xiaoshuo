@@ -180,7 +180,7 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
       );
     }
-    final paragraphs = _content.split('\n\n').where((p) => p.trim().isNotEmpty).toList();
+    final paragraphs = _content.split(RegExp(r'\n+')).where((p) => p.trim().isNotEmpty).toList();
     return ListView(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(22, 16, 22, 120),

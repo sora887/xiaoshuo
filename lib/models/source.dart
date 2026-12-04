@@ -216,7 +216,7 @@ class RuleSource extends BookSource {
     final doc = _doc(await _fetch(url, referer: rule.base));
     final el = doc.querySelector(rule.contentSel);
     if (el == null) throw Exception('未找到正文（contentSel 不匹配）');
-    return cleanChapterText(el.text);
+    return cleanChapterText(htmlToText(el.outerHtml));
   }
 }
 
