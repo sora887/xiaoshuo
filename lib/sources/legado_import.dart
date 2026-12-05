@@ -102,14 +102,19 @@ String _charset(String raw) {
 }
 
 /// 单个书源 JSON → SourceRule；解析不出来返回 null，reason 说明原因。
-({SourceRule? rule, String? reason}) legadoToRule(Map<String, dynamic> j, {String? fallbackId}) {
+({SourceRule? rule, String? reason}) legadoToRule(Map<String, dynamic> j,
+    {String? fallbackId}) {
   final name = _pick(j, ['bookSourceName', 'name', 'title', 'sourceName']);
-  final base = _pick(j, ['bookSourceUrl', 'url', 'baseUrl', 'homepage', 'siteUrl']);
+  final base =
+      _pick(j, ['bookSourceUrl', 'url', 'baseUrl', 'homepage', 'siteUrl']);
   if (name.isEmpty || base.isEmpty) return (rule: null, reason: '缺少名称或地址');
 
-  final ruleSearch = _sub(j['ruleSearch'] ?? j['rules']?['search'] ?? j['search'] ?? j['rules']);
-  final ruleBook = _sub(j['ruleBookInfo'] ?? j['rules']?['book'] ?? j['book'] ?? j['rules']);
-  final ruleContent = _sub(j['ruleContent'] ?? j['rules']?['content'] ?? j['content'] ?? j['rules']);
+  final ruleSearch = _sub(
+      j['ruleSearch'] ?? j['rules']?['search'] ?? j['search'] ?? j['rules']);
+  final ruleBook =
+      _sub(j['ruleBookInfo'] ?? j['rules']?['book'] ?? j['book'] ?? j['rules']);
+  final ruleContent = _sub(
+      j['ruleContent'] ?? j['rules']?['content'] ?? j['content'] ?? j['rules']);
 
   // 搜索地址
   var searchUrl = _pick(j, ['searchUrl', 'search_url', 'searchURL']);
@@ -126,12 +131,14 @@ String _charset(String raw) {
       .replaceAll('{{chapterUrl}}', '{chapterUrl}');
   if (searchUrl.isEmpty) searchUrl = '/search.php?keyword={kw}';
 
-  final searchList = _pick(ruleSearch, ['bookList', 'book_list', 'list', 'searchList']);
+  final searchList =
+      _pick(ruleSearch, ['bookList', 'book_list', 'list', 'searchList']);
   final title = _pick(ruleSearch, ['name', 'title', 'bookName']);
   final author = _pick(ruleSearch, ['author', 'authorName']);
   final bookUrl = _pick(ruleSearch, ['bookUrl', 'book_url', 'url', 'href']);
   final intro = _pick(ruleSearch, ['intro', 'introText', 'description']);
-  final cover = _pick(ruleSearch, ['coverUrl', 'cover_url', 'cover', 'coverImg']);
+  final cover =
+      _pick(ruleSearch, ['coverUrl', 'cover_url', 'cover', 'coverImg']);
 
   final sList = convSel(searchList);
   if (sList == null) return (rule: null, reason: '结果列表依赖 JS/JSONPath');
@@ -145,7 +152,8 @@ String _charset(String raw) {
   final sCover = convSel(cover);
 
   // 目录
-  var tocList = _pick(ruleBook, ['chapterList', 'chapter_list', 'toc', 'tocList', 'chapterListSelector']);
+  var tocList = _pick(ruleBook,
+      ['chapterList', 'chapter_list', 'toc', 'tocList', 'chapterListSelector']);
   if (tocList.isEmpty) tocList = _pick(ruleContent, ['chapterList', 'toc']);
   final sToc = convSel(tocList);
   if (sToc == null) return (rule: null, reason: '目录依赖 JS/JSONPath');
@@ -157,11 +165,14 @@ String _charset(String raw) {
     tocUrl = '{bookUrl}';
   } else {
     if (tocUrl.contains('@js:')) return (rule: null, reason: '目录地址依赖 JS');
-    tocUrl = tocUrl.replaceAll('{{bookUrl}}', '{bookUrl}').replaceAll('{{page}}', '{page}');
+    tocUrl = tocUrl
+        .replaceAll('{{bookUrl}}', '{bookUrl}')
+        .replaceAll('{{page}}', '{page}');
   }
 
   // 正文
-  var contentSel = _pick(ruleContent, ['content', 'contentSel', 'text', 'chapterContent']);
+  var contentSel =
+      _pick(ruleContent, ['content', 'contentSel', 'text', 'chapterContent']);
   if (contentSel.isEmpty) contentSel = '#content';
   final sContent = convSel(contentSel);
   if (sContent == null) return (rule: null, reason: '正文依赖 JS/JSONPath');
@@ -169,12 +180,17 @@ String _charset(String raw) {
   var contentUrl = _pick(ruleContent, ['contentUrl']);
   if (contentUrl.isEmpty) contentUrl = '{chapterUrl}';
 
+  final explicitId = _pick(j, ['bookSourceId', 'id']);
   return (
     rule: SourceRule(
-      id: fallbackId ?? _pick(j, ['bookSourceId', 'id']) ?? 'lg_${DateTime.now().microsecondsSinceEpoch}',
+      id: fallbackId ??
+          (explicitId.isEmpty
+              ? 'lg_${DateTime.now().microsecondsSinceEpoch}'
+              : explicitId),
       name: name,
       base: base,
-      charset: _charset(_pick(j, ['bookSourceCharset', 'charset', 'bookSourceEncoding'])),
+      charset: _charset(
+          _pick(j, ['bookSourceCharset', 'charset', 'bookSourceEncoding'])),
       searchUrl: searchUrl,
       searchListSel: sList.css.isEmpty ? '.result-item' : sList.css,
       titleSel: sTitle.css.isEmpty ? 'h3 a' : sTitle.css,
@@ -185,7 +201,8 @@ String _charset(String raw) {
       introSel: sIntro?.css ?? '',
       tocUrl: tocUrl,
       tocListSel: sToc.css.isEmpty ? '#list dd a' : sToc.css,
-      chapterSel: sChapterName?.css.isNotEmpty ?? false ? sChapterName!.css : 'a',
+      chapterSel:
+          sChapterName?.css.isNotEmpty ?? false ? sChapterName!.css : 'a',
       contentUrl: contentUrl,
       contentSel: sContent.css.isEmpty ? '#content' : sContent.css,
     ),
@@ -202,7 +219,8 @@ LegadoConvertResult parseLegadoJson(String text) {
   if (decoded is List) {
     list = decoded;
   } else if (decoded is Map<String, dynamic>) {
-    final arr = decoded['sources'] ?? decoded['bookSourceGroup'] ?? decoded['data'];
+    final arr =
+        decoded['sources'] ?? decoded['bookSourceGroup'] ?? decoded['data'];
     list = arr is List ? arr : [decoded];
   } else {
     throw Exception('无法识别的书源格式');

@@ -3,8 +3,6 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../core/app_theme.dart';
-
 /// 底部导航胶囊 / 玻璃卡片使用的磨砂效果容器。
 class GlassCard extends StatelessWidget {
   final Widget child;
@@ -36,7 +34,8 @@ class GlassCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: t.withOpacity(opacity),
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.5)),
+            border: Border.all(
+                color: theme.colorScheme.outlineVariant.withOpacity(0.5)),
           ),
           child: child,
         ),
@@ -50,7 +49,8 @@ class SectionHeader extends StatelessWidget {
   final String eyebrow;
   final String? title;
   final Color? color;
-  const SectionHeader({super.key, required this.eyebrow, this.title, this.color});
+  const SectionHeader(
+      {super.key, required this.eyebrow, this.title, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +61,10 @@ class SectionHeader extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(width: 6, height: 6, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+            Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
             const SizedBox(width: 8),
             Text(
               eyebrow,
@@ -80,7 +83,12 @@ class SectionHeader extends StatelessWidget {
         ),
         if (title != null) ...[
           const SizedBox(height: 8),
-          Text(title!, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: c, height: 1.1)),
+          Text(title!,
+              style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: c,
+                  height: 1.1)),
         ],
       ],
     );
@@ -92,14 +100,21 @@ class Skeleton extends StatefulWidget {
   final double width;
   final double height;
   final double radius;
-  const Skeleton({super.key, this.width = double.infinity, this.height = 16, this.radius = 8});
+  const Skeleton(
+      {super.key,
+      this.width = double.infinity,
+      this.height = 16,
+      this.radius = 8});
 
   @override
   State<Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1100))
+    ..repeat();
   @override
   void dispose() {
     _c.dispose();
@@ -116,7 +131,8 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
         width: widget.width,
         height: widget.height,
         decoration: BoxDecoration(
-          color: Color.lerp(base, lit, 0.5 + 0.5 * math.sin(_c.value * math.pi * 2)),
+          color: Color.lerp(
+              base, lit, 0.5 + 0.5 * math.sin(_c.value * math.pi * 2)),
           borderRadius: BorderRadius.circular(widget.radius),
         ),
       ),
@@ -130,7 +146,12 @@ class BookCover extends StatelessWidget {
   final double width;
   final double height;
   final double radius;
-  const BookCover({super.key, this.url, required this.width, required this.height, this.radius = 12});
+  const BookCover(
+      {super.key,
+      this.url,
+      required this.width,
+      required this.height,
+      this.radius = 12});
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +164,8 @@ class BookCover extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Icon(Icons.auto_stories_rounded, color: scheme.onSurface.withOpacity(0.35), size: width * 0.4),
+      child: Icon(Icons.auto_stories_rounded,
+          color: scheme.onSurface.withOpacity(0.35), size: width * 0.4),
     );
     if (url == null || url!.isEmpty) return fallback;
     return ClipRRect(
@@ -154,7 +176,8 @@ class BookCover extends StatelessWidget {
         height: height,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => fallback,
-        loadingBuilder: (c, child, progress) => progress == null ? child : fallback,
+        loadingBuilder: (c, child, progress) =>
+            progress == null ? child : fallback,
       ),
     );
   }
@@ -177,7 +200,8 @@ class EmptyBooks extends StatelessWidget {
           child: CustomPaint(painter: _IsoBooksPainter(color: c)),
         ),
         const SizedBox(height: 18),
-        Text(message, style: TextStyle(color: c.withOpacity(0.45), fontSize: 14)),
+        Text(message,
+            style: TextStyle(color: c.withOpacity(0.45), fontSize: 14)),
       ],
     );
   }
@@ -190,7 +214,9 @@ class _IsoBooksPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     void book(Offset o, double w, double h, double d, Color col) {
-      final p = Paint()..color = col..style = PaintingStyle.fill;
+      final p = Paint()
+        ..color = col
+        ..style = PaintingStyle.fill;
       // 顶面
       final top = Path()
         ..moveTo(o.dx, o.dy)
@@ -275,7 +301,8 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget img;
     try {
-      img = Image.asset('assets/icon/app_logo.png', width: size, height: size, fit: BoxFit.cover);
+      img = Image.asset('assets/icon/app_logo.png',
+          width: size, height: size, fit: BoxFit.cover);
     } catch (_) {
       img = _FallbackLogo(size: size);
     }
@@ -296,7 +323,8 @@ class _FallbackLogo extends StatelessWidget {
       width: size,
       height: size,
       color: const Color(0xFF171614),
-      child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 22),
+      child:
+          const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 22),
     );
   }
 }

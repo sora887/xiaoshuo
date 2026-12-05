@@ -51,7 +51,7 @@ class MinePage extends StatelessWidget {
             const SizedBox(height: 28),
             const SectionHeader(eyebrow: 'ABOUT'),
             const SizedBox(height: 14),
-            Text('星穹文库 v1.0.1\n多书源小说阅读器 · UI 风格参考 Wenku8_Flutter',
+            Text('星穹文库 v1.0.2\n多书源小说阅读器 · UI 风格参考 Wenku8_Flutter',
                 style: TextStyle(fontSize: 12.5, color: theme.sub, height: 1.6)),
             const SizedBox(height: 10),
             Text('本应用仅供学习与个人使用，不提供任何内容；\n内置书源仅为技术示例，内容版权归原作者所有，请支持正版。',

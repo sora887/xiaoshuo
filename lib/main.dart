@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_state.dart';
-import 'core/app_theme.dart';
 import 'pages/home_page.dart';
 
 void main() {
@@ -24,7 +23,11 @@ class XingqiongApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: state.theme.material(),
             locale: const Locale('zh', 'CN'),
-            supportedLocales: const [Locale('zh', 'CN'), Locale('ja'), Locale('en')],
+            supportedLocales: const [
+              Locale('zh', 'CN'),
+              Locale('ja'),
+              Locale('en')
+            ],
             home: const HomePage(),
           );
         },

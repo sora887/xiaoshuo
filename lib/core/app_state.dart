@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -203,8 +202,8 @@ class AppState extends ChangeNotifier {
   int importRules(List<SourceRule> rules) {
     var n = 0;
     for (final r in rules) {
-      final exists =
-          customRules.any((x) => x.id == r.id) || sourceManager.defaultRules().any((x) => x.id == r.id);
+      final exists = customRules.any((x) => x.id == r.id) ||
+          sourceManager.defaultRules().any((x) => x.id == r.id);
       if (exists) continue;
       customRules.add(r);
       n++;
@@ -273,7 +272,8 @@ class AppState extends ChangeNotifier {
   void updateProgress(String bookId, int chapterIndex, double progress) {
     final i = shelf.indexWhere((b) => b.id == bookId);
     if (i >= 0) {
-      shelf[i] = shelf[i].copyWith(chapterIndex: chapterIndex, progress: progress);
+      shelf[i] =
+          shelf[i].copyWith(chapterIndex: chapterIndex, progress: progress);
       persist();
     }
   }
