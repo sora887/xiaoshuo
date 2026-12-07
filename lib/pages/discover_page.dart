@@ -3,38 +3,21 @@ import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
 import '../widgets/common.dart';
-import '../widgets/iso_shelf.dart';
 import 'local_page.dart';
 import 'reader_page.dart';
 import 'search_page.dart';
 import 'source_manager_page.dart';
 
-class DiscoverPage extends StatefulWidget {
+class DiscoverPage extends StatelessWidget {
   const DiscoverPage({super.key});
 
-  @override
-  State<DiscoverPage> createState() => _DiscoverPageState();
-}
-
-class _DiscoverPageState extends State<DiscoverPage> {
-  bool _showShelf = true;
-
-  void _openSearch([String? keyword]) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => SearchPage(initialKeyword: keyword)),
-    );
-  }
-
-  void _openSources() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SourceManagerPage()),
-    );
-  }
+  static const _hotWords = ['斗破苍穹', '三体', '无职转生', '龙族', '遮天', '诡秘之主'];
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final theme = state.theme;
+    final online = state.enabledSources();
     return GridBackdrop(
       child: SafeArea(
         bottom: false,
@@ -45,45 +28,20 @@ class _DiscoverPageState extends State<DiscoverPage> {
             const SizedBox(height: 26),
             const SectionHeader(eyebrow: 'COLLECTION / REGION', title: '发现'),
             const SizedBox(height: 16),
-            _DiscoveryToolbar(
-              showShelf: _showShelf,
-              onCategory: _openSources,
-              onFilter: _openSources,
-              onView: () => setState(() => _showShelf = !_showShelf),
-            ),
-            const SizedBox(height: 8),
-            if (_showShelf)
-              LayoutBuilder(
-                builder: (context, constraints) => IsoShelf(
-                  width: constraints.maxWidth,
-                  height: (constraints.maxWidth * .92).clamp(280.0, 360.0),
-                  books: 13,
-                  crest: 6,
-                  onTapBook: () => _openSearch(),
-                ),
-              )
-            else
-              const SizedBox(height: 180),
-            const SizedBox(height: 2),
-            Text(
-              _showShelf ? '书架已就位，点一下开始找书' : '已切换为紧凑视图',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: theme.sub.withOpacity(.75)),
+            _SearchEntry(onTap: () => _openSearch(context)),
+            const SizedBox(height: 14),
+            _SourceOverview(
+              onlineCount: online.length,
+              names: online.map((s) => s.name).take(4).toList(),
+              onManage: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SourceManagerPage()),
+              ),
             ),
             const SizedBox(height: 22),
             const SectionHeader(eyebrow: 'QUICK START'),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.search_rounded,
-                    title: '搜索书籍',
-                    subtitle: '多源搜索 / 换源',
-                    onTap: () => _openSearch(),
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: _ActionCard(
                     icon: Icons.folder_open_rounded,
@@ -94,6 +52,49 @@ class _DiscoverPageState extends State<DiscoverPage> {
                     ),
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _ActionCard(
+                    icon: Icons.tune_rounded,
+                    title: '书源管理',
+                    subtitle: '换源 / 导入规则',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const SourceManagerPage()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Text('热门搜索',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: theme.sub)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final w in _hotWords)
+                  InkWell(
+                    onTap: () => _openSearch(context, keyword: w),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 13, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: theme.ink.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: theme.ink.withOpacity(0.12)),
+                      ),
+                      child: Text(w,
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: theme.ink.withOpacity(0.85))),
+                    ),
+                  ),
               ],
             ),
             if (state.shelf
@@ -106,6 +107,12 @@ class _DiscoverPageState extends State<DiscoverPage> {
           ],
         ),
       ),
+    );
+  }
+
+  void _openSearch(BuildContext context, {String? keyword}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => SearchPage(initialKeyword: keyword)),
     );
   }
 }
@@ -157,76 +164,72 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _DiscoveryToolbar extends StatelessWidget {
-  final bool showShelf;
-  final VoidCallback onCategory;
-  final VoidCallback onFilter;
-  final VoidCallback onView;
-
-  const _DiscoveryToolbar({
-    required this.showShelf,
-    required this.onCategory,
-    required this.onFilter,
-    required this.onView,
-  });
+class _SearchEntry extends StatelessWidget {
+  final VoidCallback onTap;
+  const _SearchEntry({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme.onSurface;
     return GlassCard(
-      radius: 16,
+      radius: 18,
       blur: 14,
-      opacity: .58,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: onCategory,
-            borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.folder_outlined,
-                      size: 19, color: c.withOpacity(.78)),
-                  const SizedBox(width: 9),
-                  Text('最近更新',
-                      style: TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w600, color: c)),
-                  const SizedBox(width: 5),
-                  Icon(Icons.keyboard_arrow_down_rounded,
-                      size: 18, color: c.withOpacity(.55)),
-                ],
+      opacity: 0.6,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Row(
+          children: [
+            Icon(Icons.search_rounded, size: 22, color: c.withOpacity(0.6)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('搜索书名 / 作者（本地 + 在线源）',
+                  style: TextStyle(fontSize: 14, color: c.withOpacity(0.55))),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.withOpacity(0.35)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceOverview extends StatelessWidget {
+  final int onlineCount;
+  final List<String> names;
+  final VoidCallback onManage;
+  const _SourceOverview(
+      {required this.onlineCount, required this.names, required this.onManage});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme.onSurface;
+    return InkWell(
+      onTap: onManage,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          children: [
+            Icon(Icons.language_rounded, size: 17, color: c.withOpacity(0.6)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                onlineCount == 0
+                    ? '没有启用任何在线书源，点右侧管理'
+                    : '在线源 $onlineCount 个：${names.join(' / ')}${onlineCount > names.length ? ' …' : ''}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: c.withOpacity(0.6)),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: Container(height: 1, color: c.withOpacity(.10))),
-          const SizedBox(width: 6),
-          Container(
-            width: 34,
-            height: 5,
-            decoration: BoxDecoration(
-                color: c.withOpacity(.10),
-                borderRadius: BorderRadius.circular(3)),
-          ),
-          IconButton(
-            tooltip: '书源与筛选',
-            onPressed: onFilter,
-            icon: Icon(Icons.tune_rounded, size: 20, color: c.withOpacity(.72)),
-          ),
-          IconButton(
-            tooltip: showShelf ? '切换紧凑视图' : '显示书架',
-            onPressed: onView,
-            icon: Icon(
-                showShelf
-                    ? Icons.grid_view_rounded
-                    : Icons.view_agenda_outlined,
-                size: 20,
-                color: c.withOpacity(.72)),
-          ),
-        ],
+            TextButton(
+              onPressed: onManage,
+              child: const Text('管理', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
       ),
     );
   }

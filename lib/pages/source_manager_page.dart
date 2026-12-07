@@ -27,8 +27,14 @@ class SourceManagerPage extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.arrow_back_rounded, color: theme.ink)),
-                  Text('书源管理', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: theme.ink)),
+                  IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.arrow_back_rounded, color: theme.ink)),
+                  Text('书源管理',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: theme.ink)),
                   const Spacer(),
                   IconButton(
                     tooltip: '导入书源 JSON',
@@ -44,7 +50,8 @@ class SourceManagerPage extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text('在线书源普遍存在反爬与域名更换，若某个源失效，可关闭它或编辑其域名/规则。',
-                  style: TextStyle(fontSize: 12, color: theme.sub, height: 1.5)),
+                  style:
+                      TextStyle(fontSize: 12, color: theme.sub, height: 1.5)),
               const SizedBox(height: 16),
               for (final s in sources)
                 _SourceRow(
@@ -52,8 +59,11 @@ class SourceManagerPage extends StatelessWidget {
                   enabled: state.isSourceEnabled(s),
                   onToggle: (v) => state.setSourceEnabled(s.id, v),
                   onTest: () => _test(context, state, s),
-                  onEdit: s is RuleSource ? () => _editRule(context, state, s.rule) : null,
-                  onDelete: s is RuleSource && state.customRules.any((r) => r.id == s.id)
+                  onEdit: s is RuleSource
+                      ? () => _editRule(context, state, s.rule)
+                      : null,
+                  onDelete: s is RuleSource &&
+                          state.customRules.any((r) => r.id == s.id)
                       ? () => state.deleteRule(s.id)
                       : null,
                 ),
@@ -72,7 +82,8 @@ class SourceManagerPage extends StatelessWidget {
     try {
       final results = await s.search('斗破苍穹');
       if (!context.mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('「${s.name}」正常，搜到 ${results.length} 条结果')));
+      messenger.showSnackBar(
+          SnackBar(content: Text('「${s.name}」正常，搜到 ${results.length} 条结果')));
     } catch (e) {
       if (!context.mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('「${s.name}」不可用：$e')));
@@ -96,7 +107,12 @@ class SourceManagerPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 12),
-              Container(width: 36, height: 4, decoration: BoxDecoration(color: theme.line, borderRadius: BorderRadius.circular(2))),
+              Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: theme.line,
+                      borderRadius: BorderRadius.circular(2))),
               const SizedBox(height: 14),
               ListTile(
                 leading: const Icon(Icons.folder_open_rounded),
@@ -125,7 +141,8 @@ class SourceManagerPage extends StatelessWidget {
           type: FileType.custom,
           allowedExtensions: ['json'],
         );
-        if (res == null || res.files.isEmpty || res.files.first.path == null) return;
+        if (res == null || res.files.isEmpty || res.files.first.path == null)
+          return;
         text = await File(res.files.first.path!).readAsString();
       } catch (e) {
         messenger.showSnackBar(SnackBar(content: Text('选择文件失败：$e')));
@@ -160,8 +177,11 @@ class SourceManagerPage extends StatelessWidget {
           style: const TextStyle(fontSize: 12),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('导入')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, ctl.text),
+              child: const Text('导入')),
         ],
       ),
     );
@@ -192,7 +212,8 @@ class SourceManagerPage extends StatelessWidget {
     await _editRule(context, state, rule);
   }
 
-  Future<void> _editRule(BuildContext context, AppState state, SourceRule rule) async {
+  Future<void> _editRule(
+      BuildContext context, AppState state, SourceRule rule) async {
     final result = await Navigator.of(context).push<SourceRule>(
       MaterialPageRoute(builder: (_) => RuleEditorPage(rule: rule)),
     );
@@ -229,17 +250,27 @@ class _SourceRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(source.kind == SourceKind.lightNovel ? Icons.menu_book_outlined : Icons.language_rounded, color: theme.ink),
+          Icon(
+              source.kind == SourceKind.lightNovel
+                  ? Icons.menu_book_outlined
+                  : Icons.language_rounded,
+              color: theme.ink),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(source.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: theme.ink)),
+                Text(source.name,
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: theme.ink)),
                 const SizedBox(height: 2),
                 Text('${kindLabel(source.kind)} · ${source.description}',
-                    maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: theme.sub, height: 1.4)),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11.5, color: theme.sub, height: 1.4)),
               ],
             ),
           ),
@@ -269,7 +300,8 @@ class _SourceRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Text(label, style: TextStyle(fontSize: 12, color: theme.ink.withOpacity(0.8))),
+        child: Text(label,
+            style: TextStyle(fontSize: 12, color: theme.ink.withOpacity(0.8))),
       ),
     );
   }
@@ -318,16 +350,26 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
           children: [
             Row(
               children: [
-                IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.close_rounded, color: theme.ink)),
-                Text('编辑规则源', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: theme.ink)),
+                IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(Icons.close_rounded, color: theme.ink)),
+                Text('编辑规则源',
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: theme.ink)),
                 const Spacer(),
                 TextButton(
                   onPressed: () {
                     final r = SourceRule(
                       id: widget.rule.id,
-                      name: _c['name']!.text.trim().isEmpty ? widget.rule.name : _c['name']!.text.trim(),
+                      name: _c['name']!.text.trim().isEmpty
+                          ? widget.rule.name
+                          : _c['name']!.text.trim(),
                       base: _c['base']!.text.trim(),
-                      charset: _c['charset']!.text.trim().isEmpty ? 'utf8' : _c['charset']!.text.trim(),
+                      charset: _c['charset']!.text.trim().isEmpty
+                          ? 'utf8'
+                          : _c['charset']!.text.trim(),
                       searchUrl: _c['searchUrl']!.text.trim(),
                       searchListSel: _c['searchListSel']!.text.trim(),
                       titleSel: _c['titleSel']!.text.trim(),
@@ -352,11 +394,16 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                 children: [
-                  Text('说明：{kw}=搜索词，{bookUrl}=书籍链接，{chapterUrl}=章节链接。选择器用 CSS 语法。',
-                      style: TextStyle(fontSize: 12, color: theme.sub, height: 1.5)),
+                  Text(
+                      '说明：{kw}=搜索词，{bookUrl}=书籍链接，{chapterUrl}=章节链接。选择器用 CSS 语法。',
+                      style: TextStyle(
+                          fontSize: 12, color: theme.sub, height: 1.5)),
                   const SizedBox(height: 4),
                   Text('多个域名用「,」分隔（自动逐个尝试）；选择器可用「|」分隔多个备选；搜索地址模板也可写多个用「|」分隔。',
-                      style: TextStyle(fontSize: 11.5, color: theme.sub.withOpacity(0.75), height: 1.5)),
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          color: theme.sub.withOpacity(0.75),
+                          height: 1.5)),
                   const SizedBox(height: 12),
                   _field(theme, '名称', 'name'),
                   _field(theme, '站点根地址（多个用逗号分隔）', 'base'),
@@ -386,7 +433,9 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.sub)),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.w600, color: theme.sub)),
           const SizedBox(height: 6),
           TextField(
             controller: _c[key],
@@ -395,9 +444,14 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
               isDense: true,
               filled: true,
               fillColor: theme.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: theme.line)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: theme.line)),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: theme.line)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: theme.line)),
             ),
           ),
         ],

@@ -36,9 +36,11 @@ class AixdzsSource extends BookSource {
     for (final a in doc.querySelectorAll('a[href*="book"], a[href*="novel"]')) {
       final href = a.attributes['href']?.trim() ?? '';
       final title = a.text.trim();
-      if (title.isEmpty || title.length > 60 || href.contains('javascript')) continue;
+      if (title.isEmpty || title.length > 60 || href.contains('javascript'))
+        continue;
       if (!RegExp(r'(book|novel)/[\d]+').hasMatch(href)) continue;
-      out.add(SearchResult(sourceId: id, bookId: abs(href), title: title, author: ''));
+      out.add(SearchResult(
+          sourceId: id, bookId: abs(href), title: title, author: ''));
     }
     if (out.isEmpty) throw Exception('爱下电子书未返回结果（站点结构可能已调整）');
     // 去重
@@ -51,7 +53,8 @@ class AixdzsSource extends BookSource {
     final html = await fetchHtml(r.bookId, referer: base);
     final doc = parser.parse(html);
     String pick(String sel) => (doc.querySelector(sel)?.text ?? '').trim();
-    final cover = doc.querySelector('.pic img, .cover img, img.cover')?.attributes['src'];
+    final cover =
+        doc.querySelector('.pic img, .cover img, img.cover')?.attributes['src'];
     return BookMeta(
       id: '$id|${r.bookId}',
       sourceId: id,

@@ -24,7 +24,11 @@ class MinePage extends StatelessWidget {
               children: [
                 const AppLogo(size: 46),
                 const SizedBox(width: 12),
-                Text('我的', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: theme.ink)),
+                Text('我的',
+                    style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: theme.ink)),
               ],
             ),
             const SizedBox(height: 24),
@@ -46,16 +50,21 @@ class MinePage extends StatelessWidget {
               icon: Icons.tune_rounded,
               title: '书源管理',
               subtitle: '启用 / 禁用 / 自定义规则源',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SourceManagerPage())),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SourceManagerPage())),
             ),
             const SizedBox(height: 28),
             const SectionHeader(eyebrow: 'ABOUT'),
             const SizedBox(height: 14),
-            Text('星穹文库 v1.0.2\n多书源小说阅读器 · UI 风格参考 Wenku8_Flutter',
-                style: TextStyle(fontSize: 12.5, color: theme.sub, height: 1.6)),
+            Text('星穹文库 v1.0.3\n多书源小说阅读器 · UI 风格参考 Wenku8_Flutter',
+                style:
+                    TextStyle(fontSize: 12.5, color: theme.sub, height: 1.6)),
             const SizedBox(height: 10),
             Text('本应用仅供学习与个人使用，不提供任何内容；\n内置书源仅为技术示例，内容版权归原作者所有，请支持正版。',
-                style: TextStyle(fontSize: 11, color: theme.sub.withOpacity(0.7), height: 1.5)),
+                style: TextStyle(
+                    fontSize: 11,
+                    color: theme.sub.withOpacity(0.7),
+                    height: 1.5)),
           ],
         ),
       ),
@@ -84,24 +93,43 @@ class _ThemeGrid extends StatelessWidget {
               decoration: BoxDecoration(
                 color: t.scaffoldBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selected == t.id ? c : t.line, width: selected == t.id ? 2 : 1),
+                border: Border.all(
+                    color: selected == t.id ? c : t.line,
+                    width: selected == t.id ? 2 : 1),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(width: 14, height: 14, decoration: BoxDecoration(color: t.readerBg, shape: BoxShape.circle)),
+                      Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                              color: t.readerBg, shape: BoxShape.circle)),
                       const SizedBox(width: 6),
-                      Container(width: 14, height: 14, decoration: BoxDecoration(color: t.readerInk, shape: BoxShape.circle)),
+                      Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                              color: t.readerInk, shape: BoxShape.circle)),
                       const SizedBox(width: 6),
-                      Container(width: 14, height: 14, decoration: BoxDecoration(color: t.line, shape: BoxShape.circle)),
+                      Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                              color: t.line, shape: BoxShape.circle)),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(t.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.ink)),
+                  Text(t.name,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink)),
                   const SizedBox(height: 2),
-                  Text(t.tagline, style: TextStyle(fontSize: 10.5, color: t.sub)),
+                  Text(t.tagline,
+                      style: TextStyle(fontSize: 10.5, color: t.sub)),
                 ],
               ),
             ),
@@ -129,7 +157,11 @@ class _WallpaperCard extends StatelessWidget {
         ),
         if (state.wallpaperEnabled) ...[
           const SizedBox(height: 8),
-          Text('显示模式', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.withOpacity(0.7))),
+          Text('显示模式',
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: c.withOpacity(0.7))),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -143,7 +175,8 @@ class _WallpaperCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Text('磨砂模糊', style: TextStyle(fontSize: 13, color: c.withOpacity(0.8))),
+              Text('磨砂模糊',
+                  style: TextStyle(fontSize: 13, color: c.withOpacity(0.8))),
               Expanded(
                 child: Slider(
                   value: state.wallpaperBlur,
@@ -154,7 +187,8 @@ class _WallpaperCard extends StatelessWidget {
                   onChanged: (v) => state.setWallpaperOptions(blur: v),
                 ),
               ),
-              Text(state.wallpaperBlur.round().toString(), style: TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
+              Text(state.wallpaperBlur.round().toString(),
+                  style: TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
             ],
           ),
           Align(
@@ -170,7 +204,8 @@ class _WallpaperCard extends StatelessWidget {
     );
   }
 
-  Widget _chip(BuildContext context, String label, bool active, VoidCallback onTap) {
+  Widget _chip(
+      BuildContext context, String label, bool active, VoidCallback onTap) {
     final c = Theme.of(context).colorScheme.onSurface;
     return InkWell(
       onTap: onTap,
@@ -183,7 +218,11 @@ class _WallpaperCard extends StatelessWidget {
           border: Border.all(color: active ? c : c.withOpacity(0.15)),
         ),
         child: Text(label,
-            style: TextStyle(fontSize: 12, color: active ? Theme.of(context).colorScheme.surface : c.withOpacity(0.8))),
+            style: TextStyle(
+                fontSize: 12,
+                color: active
+                    ? Theme.of(context).colorScheme.surface
+                    : c.withOpacity(0.8))),
       ),
     );
   }
@@ -191,7 +230,8 @@ class _WallpaperCard extends StatelessWidget {
   Future<void> _pick() async {
     try {
       final res = await FilePicker.platform.pickFiles(type: FileType.image);
-      if (res == null || res.files.isEmpty || res.files.first.path == null) return;
+      if (res == null || res.files.isEmpty || res.files.first.path == null)
+        return;
       await state.setWallpaper(res.files.first.path!);
     } catch (_) {}
   }
@@ -205,20 +245,51 @@ class _ReaderDefaults extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _slider(context, '字号', state.readerFontSize, 12, 30, (v) => state.setReader(fontSize: v), '${state.readerFontSize.round()}'),
-        _slider(context, '行距', state.readerLineHeight, 1.2, 2.6, (v) => state.setReader(lineHeight: v), state.readerLineHeight.toStringAsFixed(1)),
-        _slider(context, '段间距', state.readerParaSpacing, 0, 40, (v) => state.setReader(paraSpacing: v), '${state.readerParaSpacing.round()}'),
+        _slider(
+            context,
+            '字号',
+            state.readerFontSize,
+            12,
+            30,
+            (v) => state.setReader(fontSize: v),
+            '${state.readerFontSize.round()}'),
+        _slider(
+            context,
+            '行距',
+            state.readerLineHeight,
+            1.2,
+            2.6,
+            (v) => state.setReader(lineHeight: v),
+            state.readerLineHeight.toStringAsFixed(1)),
+        _slider(
+            context,
+            '段间距',
+            state.readerParaSpacing,
+            0,
+            40,
+            (v) => state.setReader(paraSpacing: v),
+            '${state.readerParaSpacing.round()}'),
       ],
     );
   }
 
-  Widget _slider(BuildContext context, String label, double value, double min, double max, ValueChanged<double> onChanged, String display) {
+  Widget _slider(BuildContext context, String label, double value, double min,
+      double max, ValueChanged<double> onChanged, String display) {
     final c = Theme.of(context).colorScheme.onSurface;
     return Row(
       children: [
-        SizedBox(width: 52, child: Text(label, style: TextStyle(fontSize: 13, color: c.withOpacity(0.8)))),
-        Expanded(child: Slider(value: value, min: min, max: max, onChanged: onChanged)),
-        SizedBox(width: 30, child: Text(display, textAlign: TextAlign.right, style: TextStyle(fontSize: 12, color: c.withOpacity(0.5)))),
+        SizedBox(
+            width: 52,
+            child: Text(label,
+                style: TextStyle(fontSize: 13, color: c.withOpacity(0.8)))),
+        Expanded(
+            child:
+                Slider(value: value, min: min, max: max, onChanged: onChanged)),
+        SizedBox(
+            width: 30,
+            child: Text(display,
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: 12, color: c.withOpacity(0.5)))),
       ],
     );
   }
@@ -229,7 +300,11 @@ class _SettingTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  const _SettingTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _SettingTile(
+      {required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -250,9 +325,15 @@ class _SettingTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c)),
+                    Text(title,
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: c)),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
+                    Text(subtitle,
+                        style:
+                            TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
                   ],
                 ),
               ),

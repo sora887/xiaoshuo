@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:xingqiong_wenku/core/app_state.dart';
+import 'package:xingqiong_wenku/models/search_report.dart';
 import 'package:xingqiong_wenku/pages/home_page.dart';
 import 'package:xingqiong_wenku/pages/search_page.dart';
-import 'package:xingqiong_wenku/widgets/iso_shelf.dart';
 
 void main() {
-  testWidgets('home renders discovery shelf and view toggle works',
-      (tester) async {
+  testWidgets('home renders discovery entry points', (tester) async {
     tester.view.physicalSize = const Size(400, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -24,16 +23,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(IsoShelf), findsOneWidget);
-    await tester.tap(find.byTooltip('切换紧凑视图'));
-    await tester.pumpAndSettle();
-    expect(find.byType(IsoShelf), findsNothing);
-    await tester.tap(find.byTooltip('显示书架'));
-    await tester.pumpAndSettle();
-    expect(find.byType(IsoShelf), findsOneWidget);
+    expect(find.text('星穹文库'), findsOneWidget);
+    expect(find.textContaining('搜索书名 / 作者'), findsOneWidget);
+    expect(find.textContaining('在线源'), findsWidgets);
   });
 
-  testWidgets('search page renders input without layout exceptions',
+  testWidgets('search page renders input and starts with empty state',
       (tester) async {
     final state = AppState();
     await tester.pumpWidget(
@@ -45,6 +40,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('输入关键词开始搜索'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('search stream reports local source and closes', () async {
+    final state = AppState();
+    final updates = <SearchUpdate>[];
+    await state.searchStream('不存在的书xyz').forEach(updates.add);
+    expect(updates.any((u) => u.sourceId == 'local'), isTrue);
+    expect(updates.first.status, isNot(SearchStatus.loading));
   });
 }

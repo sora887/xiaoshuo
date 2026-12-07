@@ -15,18 +15,17 @@ Future<String> fetchHtml(
   Map<String, String>? headers,
 }) async {
   final uri = Uri.parse(url);
-  final resp = await http
-      .get(
-        uri,
-        headers: {
-          'User-Agent': _ua,
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8,ja;q=0.7',
-          if (referer != null) 'Referer': referer,
-          ...?headers,
-        },
-      )
-      .timeout(const Duration(seconds: 20));
+  final resp = await http.get(
+    uri,
+    headers: {
+      'User-Agent': _ua,
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8,ja;q=0.7',
+      if (referer != null) 'Referer': referer,
+      ...?headers,
+    },
+  ).timeout(const Duration(seconds: 20));
 
   if (resp.statusCode != 200) {
     throw Exception('请求失败（HTTP ${resp.statusCode}）');
@@ -34,7 +33,9 @@ Future<String> fetchHtml(
   final bytes = resp.bodyBytes;
   final ct = resp.headers['content-type'] ?? '';
   String decoded;
-  if (charset == 'gbk' || ct.toLowerCase().contains('gbk') || ct.toLowerCase().contains('gb2312')) {
+  if (charset == 'gbk' ||
+      ct.toLowerCase().contains('gbk') ||
+      ct.toLowerCase().contains('gb2312')) {
     decoded = _gbk(bytes);
     if (decoded.contains('\uFFFD')) decoded = _gbk(bytes); // 已被替代字符则重试一次
   } else {
@@ -66,15 +67,18 @@ bool _looksGbk(Uint8List bytes) {
 /// GBK 编码（用于 GBK 站点的搜索参数）。
 String gbkEncode(String s) {
   final bytes = gbk.encode(s);
-  return bytes.map((b) => '%${b.toRadixString(16).padLeft(2, '0').toUpperCase()}').join();
+  return bytes
+      .map((b) => '%${b.toRadixString(16).padLeft(2, '0').toUpperCase()}')
+      .join();
 }
 
 /// 拉取二进制内容（用于下载整本 txt/epub）。
 Future<List<int>> fetchBytes(String url, {String? referer}) async {
   final uri = Uri.parse(url);
-  final resp = await http
-      .get(uri, headers: {'User-Agent': _ua, if (referer != null) 'Referer': referer})
-      .timeout(const Duration(seconds: 30));
+  final resp = await http.get(uri, headers: {
+    'User-Agent': _ua,
+    if (referer != null) 'Referer': referer
+  }).timeout(const Duration(seconds: 30));
   if (resp.statusCode != 200) throw Exception('下载失败（HTTP ${resp.statusCode}）');
   return resp.bodyBytes;
 }
@@ -102,11 +106,8 @@ String cleanChapterText(String raw) {
     caseSensitive: false,
   );
   t = t.replaceAll(ads, '');
-  final lines = t
-      .split('\n')
-      .map((l) => l.trim())
-      .where((l) => l.isNotEmpty)
-      .toList();
+  final lines =
+      t.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
   return lines.join('\n\n');
 }
 
@@ -194,11 +195,13 @@ String _decodeUtf16(List<int> bytes) {
   final le = bytes[0] == 0xFF;
   final u8 = <int>[];
   for (var i = 2; i + 1 < bytes.length; i += 2) {
-    final c = le ? bytes[i] | (bytes[i + 1] << 8) : (bytes[i] << 8) | bytes[i + 1];
+    final c =
+        le ? bytes[i] | (bytes[i + 1] << 8) : (bytes[i] << 8) | bytes[i + 1];
     u8.add(c);
   }
   try {
-    return utf8.decode(String.fromCharCodes(u8).codeUnits, allowMalformed: true);
+    return utf8.decode(String.fromCharCodes(u8).codeUnits,
+        allowMalformed: true);
   } catch (_) {
     return String.fromCharCodes(u8);
   }

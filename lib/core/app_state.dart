@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/book.dart';
+import '../models/search_report.dart';
 import '../models/source.dart';
 import '../sources/local_import.dart';
 import '../sources/source_manager.dart';
@@ -219,27 +221,120 @@ class AppState extends ChangeNotifier {
     persist();
   }
 
-  /// 当前参与搜索的源。
+  /// 当前参与自动搜索的源；已知关站源不参与，避免无意义等待。
   List<BookSource> enabledSources() =>
-      allSources().where(isSourceEnabled).toList();
+      allSources().where((s) => isSourceEnabled(s) && s.isAvailable).toList();
 
-  /// 跨源搜索，返回按源分组的结果；单源异常不影响其它源。
-  Future<List<SearchResult>> search(String keyword) async {
-    if (keyword.trim().isEmpty) return [];
-    if (!searchHistory.contains(keyword)) {
-      searchHistory.insert(0, keyword);
-      if (searchHistory.length > 20) searchHistory.removeLast();
-      await persist();
+  /// 流式跨源搜索：每个源完成即推送状态，单源异常/超时不影响其它源。
+  Stream<SearchUpdate> searchStream(String keyword) {
+    final query = keyword.trim();
+    final controller = StreamController<SearchUpdate>();
+    if (query.isEmpty) {
+      controller.close();
+      return controller.stream;
     }
-    final sources = enabledSources();
-    final results = await Future.wait(sources.map((s) async {
-      try {
-        return await s.search(keyword.trim());
-      } catch (_) {
-        return <SearchResult>[];
+
+    if (!searchHistory.contains(query)) {
+      searchHistory.insert(0, query);
+      if (searchHistory.length > 20) searchHistory.removeLast();
+      unawaited(persist());
+    }
+
+    // 本地书架始终参与搜索，不依赖网络。
+    final q = query.toLowerCase();
+    final localResults = <SearchResult>[];
+    for (final b in shelf) {
+      final inMeta = b.title.toLowerCase().contains(q) ||
+          b.author.toLowerCase().contains(q);
+      final inChapters =
+          b.chapters.any((c) => c.title.toLowerCase().contains(q));
+      if (inMeta || inChapters) {
+        localResults.add(SearchResult(
+          sourceId: 'local',
+          bookId: b.id,
+          title: b.title,
+          author: b.author,
+          cover: b.cover,
+          intro: b.intro,
+          extra: inChapters ? '匹配章节目录' : '书架中的书籍',
+        ));
       }
-    }));
-    return [for (final r in results) ...r];
+    }
+    controller.add(SearchUpdate(
+      sourceId: 'local',
+      sourceName: '本地书架',
+      status:
+          localResults.isEmpty ? SearchStatus.skipped : SearchStatus.success,
+      results: localResults,
+      error: localResults.isEmpty ? '本地书架没有匹配书籍' : null,
+    ));
+
+    final sources = enabledSources();
+    var pending = sources.length;
+    void onSourceDone() {
+      pending--;
+      if (pending <= 0 && !controller.isClosed) controller.close();
+    }
+
+    for (final source in sources) {
+      unawaited(_searchOne(source, query, controller, onSourceDone));
+    }
+    if (sources.isEmpty && !controller.isClosed) controller.close();
+    return controller.stream;
+  }
+
+  Future<void> _searchOne(BookSource source, String query,
+      StreamController<SearchUpdate> out, void Function() onDone) async {
+    final sw = Stopwatch()..start();
+    try {
+      final results =
+          await source.search(query).timeout(const Duration(seconds: 9));
+      if (!out.isClosed) {
+        out.add(SearchUpdate(
+          sourceId: source.id,
+          sourceName: source.name,
+          status: results.isEmpty ? SearchStatus.error : SearchStatus.success,
+          results: results,
+          error: results.isEmpty ? '没有匹配结果（规则可能已失效）' : null,
+          elapsed: sw.elapsed,
+        ));
+      }
+    } catch (e) {
+      if (!out.isClosed) {
+        out.add(SearchUpdate(
+          sourceId: source.id,
+          sourceName: source.name,
+          status: SearchStatus.error,
+          error: _friendlyError(e),
+          elapsed: sw.elapsed,
+        ));
+      }
+    } finally {
+      sw.stop();
+      onDone();
+    }
+  }
+
+  String _friendlyError(Object e) {
+    final text = e.toString();
+    if (text.contains('TimeoutException') || text.contains('timeout'))
+      return '请求超时（9 秒）';
+    if (text.contains('HTTP 403')) return '站点拒绝访问（HTTP 403，可能触发反爬）';
+    if (text.contains('HTTP 404')) return '搜索地址不存在（HTTP 404，规则或域名可能变更）';
+    if (text.contains('SocketException') || text.contains('Failed host lookup'))
+      return '网络连接失败，请检查网络或代理';
+    if (text.contains('人机验证') || text.contains('Just a moment'))
+      return '触发人机验证，请稍后重试或换源';
+    return text.length > 100 ? '${text.substring(0, 100)}…' : text;
+  }
+
+  /// 兼容旧调用：收集完整报告。
+  Future<List<SearchResult>> search(String keyword) async {
+    final out = <SearchResult>[];
+    await for (final update in searchStream(keyword)) {
+      out.addAll(update.results);
+    }
+    return out;
   }
 
   // ---- 书架 ---------------------------------------------------------------

@@ -45,6 +45,21 @@ class _BookDetailPageState extends State<BookDetailPage> {
     }
     final r = widget.result!;
     final state = context.read<AppState>();
+    if (r.sourceId == 'local') {
+      final local = state.bookById(r.bookId);
+      if (local == null) {
+        setState(() {
+          _loading = false;
+          _error = '本地书籍不存在（可能已被移除）';
+        });
+        return;
+      }
+      setState(() {
+        _book = local;
+        _loading = false;
+      });
+      return;
+    }
     BookSource? src;
     for (final s in state.allSources()) {
       if (s.id == r.sourceId) {

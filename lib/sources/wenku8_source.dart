@@ -21,13 +21,17 @@ class Wenku8Source extends BookSource {
   @override
   String? get homepage => _base;
 
+  /// 实测 onebook.php 已返回「本站正式关闭」公告，不再参与自动搜索。
+  @override
+  bool get isAvailable => false;
+
   dom.Document _doc(String html) => parser.parse(html);
 
   @override
   Future<List<SearchResult>> search(String keyword) async {
     final q = gbkEncode(keyword);
-    final url =
-        '$_base modules.php?mod=article&searchtype=title&searchkey=$q'.replaceAll(' ', '');
+    final url = '$_base modules.php?mod=article&searchtype=title&searchkey=$q'
+        .replaceAll(' ', '');
     final html = await fetchHtml(url, charset: 'gbk', referer: _base);
     if (html.contains('Just a moment') || html.contains('cf_chl')) {
       throw Exception('轻小说文库触发了人机验证，请稍后重试或换源');
@@ -75,7 +79,8 @@ class Wenku8Source extends BookSource {
       if (t.isEmpty) continue;
       chapters.add(Chapter(id: m.group(1)!, title: t, index: i++));
     }
-    final title = doc.querySelector('h1, #title, .title')?.text.trim() ?? r.title;
+    final title =
+        doc.querySelector('h1, #title, .title')?.text.trim() ?? r.title;
     return BookMeta(
       id: '$id|${r.bookId}',
       sourceId: id,

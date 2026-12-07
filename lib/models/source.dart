@@ -23,6 +23,9 @@ abstract class BookSource {
   SourceKind get kind;
   String? get homepage;
 
+  /// 站点是否已知可用。关站源保留在列表中供说明，但不参与自动搜索。
+  bool get isAvailable => true;
+
   /// 搜索；抛出异常由上层捕获并展示。
   Future<List<SearchResult>> search(String keyword);
 
@@ -126,18 +129,16 @@ class SourceRule {
 }
 
 /// 多备选选择器：'a|b|c' 依次尝试，取第一个非空结果。
-List<String> _selList(String sel) => sel
-    .split('|')
-    .map((s) => s.trim())
-    .where((s) => s.isNotEmpty)
-    .toList();
+List<String> _selList(String sel) =>
+    sel.split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
 String _pick(dom.Element e, String sel, String attr) {
   for (final s in _selList(sel)) {
     if (s.isEmpty) continue;
     final el = e.querySelector(s);
     if (el == null) continue;
-    final v = attr.isNotEmpty ? (el.attributes[attr]?.trim() ?? '') : el.text.trim();
+    final v =
+        attr.isNotEmpty ? (el.attributes[attr]?.trim() ?? '') : el.text.trim();
     if (v.isNotEmpty) return v;
   }
   return '';
@@ -184,7 +185,8 @@ class RuleSource extends BookSource {
   }
 
   Future<String> _fetch(String url, {String? referer}) async {
-    final html = await fetchHtml(url, charset: rule.charset, referer: referer ?? bases.first);
+    final html = await fetchHtml(url,
+        charset: rule.charset, referer: referer ?? bases.first);
     if (html.isEmpty) throw Exception('源 $name 返回空内容');
     return html;
   }
@@ -202,7 +204,8 @@ class RuleSource extends BookSource {
       Object? lastErr;
       for (final tpl in templates) {
         try {
-          final url = abs(tpl.replaceAll('{kw}', Uri.encodeComponent(keyword)), base);
+          final url =
+              abs(tpl.replaceAll('{kw}', Uri.encodeComponent(keyword)), base);
           final doc = _doc(await _fetch(url, referer: base));
           final out = <SearchResult>[];
           for (final sel in _selList(rule.searchListSel)) {
@@ -297,7 +300,8 @@ const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_1',
     name: '笔趣阁 · 通用模板',
-    base: 'https://www.xbiquge.la/, https://www.xbiquge.info/, https://www.xbiquge.cc/, https://www.bqg5200.com/',
+    base:
+        'https://www.xbiquge.la/, https://www.xbiquge.info/, https://www.xbiquge.cc/, https://www.bqg5200.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}',
     searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
@@ -316,10 +320,13 @@ const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_2',
     name: '顶点中文 · 通用模板',
-    base: 'https://www.23us.cc/, https://x23us.com/, https://dddxs.com/, https://www.dddxs.com/',
+    base:
+        'https://www.23us.cc/, https://x23us.com/, https://dddxs.com/, https://www.dddxs.com/',
     charset: 'utf8',
-    searchUrl: '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
-    searchListSel: '.result-list .result-item|.result-item|div.result-game-item',
+    searchUrl:
+        '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
+    searchListSel:
+        '.result-list .result-item|.result-item|div.result-game-item',
     titleSel: '.result-game-item-title a|h3 a',
     authorSel: '.result-game-item-info p|.bookauthor',
     coverSel: '.result-game-item-pic img|img',
@@ -335,7 +342,8 @@ const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_3',
     name: '69书吧 · 通用模板',
-    base: 'https://www.69shuba.com/, https://www.69shu.com/, https://69shuba.cx/',
+    base:
+        'https://www.69shuba.com/, https://www.69shu.com/, https://69shuba.cx/',
     charset: 'utf8',
     searchUrl: '/search.php?searchkey={kw}|/search.php?keyword={kw}',
     searchListSel: '.search-list li|div.search-result li|.result-item',
@@ -354,7 +362,8 @@ const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_4',
     name: '新笔趣阁',
-    base: 'https://www.xbiquge.info/, https://www.xbiquge.la/, https://www.xbiquge.cc/',
+    base:
+        'https://www.xbiquge.info/, https://www.xbiquge.la/, https://www.xbiquge.cc/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}',
     searchListSel: '.result-item|.result-item .bookbox',
@@ -373,7 +382,8 @@ const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_5',
     name: '全本小说',
-    base: 'https://quanben5.com/, https://www.quanbenxiaoshuo.com/, https://quanben.cc/',
+    base:
+        'https://quanben5.com/, https://www.quanbenxiaoshuo.com/, https://quanben.cc/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
     searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
@@ -394,7 +404,8 @@ const List<SourceRule> defaultRules = [
     name: '顶点小说',
     base: 'https://www.wxsy.net/, https://dddxs.net/, https://www.dddxs.net/',
     charset: 'utf8',
-    searchUrl: '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
+    searchUrl:
+        '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
     searchListSel: '.result-list .result-item|.result-item',
     titleSel: '.result-game-item-title a|h3 a',
     authorSel: '.result-game-item-info p|.bookauthor',
@@ -411,7 +422,8 @@ const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_7',
     name: '爱看小说',
-    base: 'https://www.aikanshu.com/, https://www.aikanxs.com/, https://www.aitui.com/',
+    base:
+        'https://www.aikanshu.com/, https://www.aikanxs.com/, https://www.aitui.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
     searchListSel: '.result-item|.search-list li|div.result-game-item',

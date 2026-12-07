@@ -24,7 +24,11 @@ class LocalPage extends StatelessWidget {
               children: [
                 const AppLogo(size: 46),
                 const SizedBox(width: 12),
-                Text('本地', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: theme.ink)),
+                Text('本地',
+                    style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: theme.ink)),
               ],
             ),
             const SizedBox(height: 20),
@@ -35,13 +39,15 @@ class LocalPage extends StatelessWidget {
             if (locals.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 40),
-                child: Center(child: EmptyBooks(message: '支持 .txt / .epub，点上方按钮导入')),
+                child: Center(
+                    child: EmptyBooks(message: '支持 .txt / .epub，点上方按钮导入')),
               )
             else
               for (final b in locals)
                 _LocalRow(
                   book: b,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReaderPage(book: b))),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => ReaderPage(book: b))),
                 ),
           ],
         ),
@@ -72,7 +78,8 @@ class LocalPage extends StatelessWidget {
       if (ok > 0) scaffold.showSnackBar(SnackBar(content: Text('已导入 $ok 本')));
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('选择文件失败：$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('选择文件失败：$e')));
       }
     }
   }
@@ -99,20 +106,28 @@ class _ImportCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.add_circle_outline_rounded, size: 30, color: scheme.onSurface),
+              Icon(Icons.add_circle_outline_rounded,
+                  size: 30, color: scheme.onSurface),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('导入本地书籍', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: scheme.onSurface)),
+                    Text('导入本地书籍',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface)),
                     const SizedBox(height: 3),
                     Text('支持 .txt / .epub，自动分章、自动识别编码',
-                        style: TextStyle(fontSize: 12, color: scheme.onSurface.withOpacity(0.55))),
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onSurface.withOpacity(0.55))),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: scheme.onSurface.withOpacity(0.4)),
+              Icon(Icons.chevron_right_rounded,
+                  color: scheme.onSurface.withOpacity(0.4)),
             ],
           ),
         ),
@@ -142,11 +157,16 @@ class _LocalRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c)),
+                  Text(book.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w600, color: c)),
                   const SizedBox(height: 4),
-                  Text('${book.chapters.length} 章 · 读到 ${(book.progress * 100).round()}%',
-                      style: TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
+                  Text(
+                      '${book.chapters.length} 章 · 读到 ${(book.progress * 100).round()}%',
+                      style:
+                          TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
                 ],
               ),
             ),

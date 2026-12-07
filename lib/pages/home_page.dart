@@ -15,7 +15,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _index = 0;
-  final _pages = const [DiscoverPage(), BookshelfPage(), LocalPage(), MinePage()];
+  final _pages = const [
+    DiscoverPage(),
+    BookshelfPage(),
+    LocalPage(),
+    MinePage()
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -98,13 +103,15 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(active ? activeIcon : icon, size: 23, color: color.withOpacity(active ? 1 : 0.55)),
+              Icon(active ? activeIcon : icon,
+                  size: 23, color: color.withOpacity(active ? 1 : 0.55)),
               const SizedBox(height: 2),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 width: active ? 20 : 0,
                 height: 3,
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                    color: color, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(height: 3),
               Text(

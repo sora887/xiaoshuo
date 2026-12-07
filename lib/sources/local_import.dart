@@ -26,7 +26,8 @@ class LocalLibrary {
       throw Exception('暂只支持 .txt / .epub（收到 .$ext）');
     }
     final root = await _root();
-    final dirName = '${DateTime.now().millisecondsSinceEpoch}_${name.hashCode.abs()}';
+    final dirName =
+        '${DateTime.now().millisecondsSinceEpoch}_${name.hashCode.abs()}';
     final dir = Directory('${root.path}/$dirName');
     await dir.create(recursive: true);
 
@@ -44,7 +45,9 @@ class LocalLibrary {
       chapterList.add(Chapter(id: '$i', title: chapters[i].$1, index: i));
     }
     await File('${dir.path}/chapters.json').writeAsString(
-      jsonEncode([for (final c in chapters) {'t': c.$1, 'c': c.$2}]),
+      jsonEncode([
+        for (final c in chapters) {'t': c.$1, 'c': c.$2}
+      ]),
       flush: true,
     );
 
@@ -52,7 +55,8 @@ class LocalLibrary {
       id: 'local|$dirName',
       sourceId: 'local',
       bookId: name,
-      title: name.replaceAll(RegExp(r'\.(txt|epub)$', caseSensitive: false), ''),
+      title:
+          name.replaceAll(RegExp(r'\.(txt|epub)$', caseSensitive: false), ''),
       author: '本地书籍',
       isLocal: true,
       localPath: filePath,
@@ -82,14 +86,17 @@ class LocalLibrary {
     final dir = Directory('${root.path}/$dirName');
     await dir.create(recursive: true);
     await File('${dir.path}/chapters.json').writeAsString(
-      jsonEncode([for (final c in chapters) {'t': c.$1, 'c': c.$2}]),
+      jsonEncode([
+        for (final c in chapters) {'t': c.$1, 'c': c.$2}
+      ]),
       flush: true,
     );
     return dir.path;
   }
 
   /// 解析 EPUB 字节流为章节列表（公开，供下载源复用）。
-  static List<(String, String)> parseEpubBytes(List<int> bytes) => _parseEpub(bytes);
+  static List<(String, String)> parseEpubBytes(List<int> bytes) =>
+      _parseEpub(bytes);
 
   static List<(String, String)> _parseEpub(List<int> bytes) {
     final archive = ZipDecoder().decodeBytes(bytes);
@@ -112,7 +119,9 @@ class LocalLibrary {
     }
 
     final opf = utf8.decode(find(opfPath)!.content as List<int>);
-    final base = opfPath.contains('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : '';
+    final base = opfPath.contains('/')
+        ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1)
+        : '';
 
     // manifest: id -> href
     final manifest = <String, String>{};
@@ -125,7 +134,8 @@ class LocalLibrary {
     // spine 顺序
     final spine = <String>[];
     for (final m in RegExp(r'<itemref[^>]*>').allMatches(opf)) {
-      final idref = RegExp(r'idref="([^"]+)"').firstMatch(m.group(0)!)?.group(1);
+      final idref =
+          RegExp(r'idref="([^"]+)"').firstMatch(m.group(0)!)?.group(1);
       if (idref != null) spine.add(idref);
     }
 
@@ -137,14 +147,16 @@ class LocalLibrary {
       final path = (base + href).replaceAll('//', '/');
       final file = find(path) ?? find(_decodeHref(href));
       if (file == null) continue;
-      final html = utf8.decode((file.content as List<int>), allowMalformed: true);
+      final html =
+          utf8.decode((file.content as List<int>), allowMalformed: true);
       final title = RegExp(r'<title[^>]*>([^<]*)</title>', caseSensitive: false)
-              .firstMatch(html)
-              ?.group(1)
-              ?.trim();
+          .firstMatch(html)
+          ?.group(1)
+          ?.trim();
       final text = htmlToText(html);
       if (text.trim().isEmpty) continue;
-      chapters.add((title?.isNotEmpty == true ? title! : '第${++i}章', text.trim()));
+      chapters
+          .add((title?.isNotEmpty == true ? title! : '第${++i}章', text.trim()));
     }
     if (chapters.isEmpty) throw Exception('EPUB 未解析出正文（可能为图片版或加密版）');
     return chapters;

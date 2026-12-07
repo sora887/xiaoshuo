@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/app_state.dart';
 import '../models/book.dart';
 import '../widgets/common.dart';
-import '../widgets/iso_shelf.dart';
 import 'book_detail_page.dart';
 import 'reader_page.dart';
 import 'search_page.dart';
@@ -39,23 +38,31 @@ class BookshelfPage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (books.isEmpty)
-              LayoutBuilder(
-                builder: (context, constraints) => Column(
-                  children: [
-                    const SizedBox(height: 12),
-                    IsoShelf(
-                      width: constraints.maxWidth,
-                      height: (constraints.maxWidth * .92).clamp(280.0, 350.0),
-                      books: 13,
-                      crest: 6,
-                      onTapBook: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SearchPage()),
+              Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: Center(
+                  child: Column(
+                    children: [
+                      const EmptyBooks(message: ''),
+                      const SizedBox(height: 6),
+                      Text('书架空空的',
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: theme.ink.withOpacity(0.8))),
+                      const SizedBox(height: 6),
+                      Text('去「发现」搜索，或在「本地」导入 TXT / EPUB',
+                          style: TextStyle(fontSize: 12, color: theme.sub)),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SearchPage()),
+                        ),
+                        icon: const Icon(Icons.search_rounded, size: 17),
+                        label: const Text('去找书'),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text('书架空空的，点一下去找第一本书',
-                        style: TextStyle(fontSize: 13, color: theme.sub)),
-                  ],
+                    ],
+                  ),
                 ),
               )
             else
