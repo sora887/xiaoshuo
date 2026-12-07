@@ -42,6 +42,7 @@ class AppState extends ChangeNotifier {
   final SourceManager sourceManager = SourceManager();
   final LocalLibrary localLibrary = LocalLibrary();
   SharedPreferences? _prefs;
+  String? lastDiag; // 最近一次运行时报错（诊断用）
 
   bool get loaded => _prefs != null;
 
@@ -57,6 +58,7 @@ class AppState extends ChangeNotifier {
     wallpaperFit = WallpaperFit.values[p.getInt('wallpaperFit') ?? 0];
     wallpaperBlur = p.getDouble('wallpaperBlur') ?? 12;
     wallpaperEnabled = p.getBool('wallpaperEnabled') ?? false;
+    lastDiag = p.getString('lastDiag');
 
     shelf
       ..clear()
@@ -77,6 +79,14 @@ class AppState extends ChangeNotifier {
     enabledRuleIds
       ..clear()
       ..addAll(p.getStringList('enabledRuleIds') ?? const []);
+    notifyListeners();
+  }
+
+  /// 清空诊断记录（用户复制完报错后调用）。
+  Future<void> clearDiag() async {
+    lastDiag = null;
+    final p = _prefs;
+    if (p != null) await p.remove('lastDiag');
     notifyListeners();
   }
 

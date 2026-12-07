@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
@@ -53,10 +54,14 @@ class MinePage extends StatelessWidget {
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SourceManagerPage())),
             ),
+            if (state.lastDiag != null) ...[
+              const SizedBox(height: 12),
+              _DiagTile(state: state),
+            ],
             const SizedBox(height: 28),
             const SectionHeader(eyebrow: 'ABOUT'),
             const SizedBox(height: 14),
-            Text('星穹文库 v1.0.3\n多书源小说阅读器 · UI 风格参考 Wenku8_Flutter',
+            Text('星穹文库 v1.0.4\n多书源小说阅读器 · UI 风格参考 Wenku8_Flutter',
                 style:
                     TextStyle(fontSize: 12.5, color: theme.sub, height: 1.6)),
             const SizedBox(height: 10),
@@ -341,6 +346,88 @@ class _SettingTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 诊断信息卡片：App 内部捕获到运行时报错时出现，用于把真实异常反馈给开发者。
+class _DiagTile extends StatelessWidget {
+  final AppState state;
+  const _DiagTile({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Material(
+      color: const Color(0xFFB4553F).withOpacity(0.08),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => _show(context),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFB4553F).withOpacity(0.4)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.bug_report_rounded,
+                  size: 22, color: Color(0xFFB4553F)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('诊断信息',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFB4553F))),
+                    const SizedBox(height: 2),
+                    Text('App 捕获到报错，点开复制后发给开发者',
+                        style: TextStyle(
+                            fontSize: 12, color: c.onSurface.withOpacity(0.5))),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  color: c.onSurface.withOpacity(0.35)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _show(BuildContext context) {
+    final diag = state.lastDiag ?? '';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('诊断信息'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: SelectableText(diag,
+                style: const TextStyle(fontSize: 12, height: 1.4)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: diag));
+              if (context.mounted) Navigator.pop(context);
+              state.clearDiag();
+            },
+            child: const Text('复制并清除'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('关闭'),
+          ),
+        ],
       ),
     );
   }
