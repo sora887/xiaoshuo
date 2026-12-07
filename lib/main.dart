@@ -46,38 +46,41 @@ class _DiagErrorScreen extends StatelessWidget {
     final text = '${details.exception}';
     return Material(
       color: const Color(0xFFFFF7F5),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('页面出错了',
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFB4553F))),
-              const SizedBox(height: 6),
-              const Text('把下面这段报错截图发给开发者，即可精确定位问题：',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF8C8A82))),
-              const SizedBox(height: 10),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: SelectableText(text,
-                      style: const TextStyle(
-                          fontSize: 12, height: 1.4, color: Color(0xFF3B2E1C))),
-                ),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 340),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFB4553F).withOpacity(0.35)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('页面出错了',
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB4553F))),
+            const SizedBox(height: 4),
+            const Text('截图发给开发者即可定位；「我的 → 诊断信息」也有记录：',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF8C8A82))),
+            const SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: SelectableText(text,
+                    style: const TextStyle(
+                        fontSize: 12, height: 1.4, color: Color(0xFF3B2E1C))),
               ),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context, rootNavigator: true)
-                      .popUntil((r) => r.isFirst),
-                  child: const Text('返回首页'),
-                ),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context, rootNavigator: true)
+                  .popUntil((r) => r.isFirst),
+              child: const Text('返回首页'),
+            ),
+          ],
         ),
       ),
     );

@@ -299,9 +299,9 @@ class RuleSource extends BookSource {
 const List<SourceRule> defaultRules = [
   SourceRule(
     id: 'bg_1',
-    name: '笔趣阁 · 通用模板',
+    name: '笔趣阁通用',
     base:
-        'https://www.xbiquge.la/, https://www.xbiquge.info/, https://www.xbiquge.cc/, https://www.bqg5200.com/',
+        'https://www.xbiquge.info/, https://www.52bqg.com/, https://www.xbiquge.cc/, https://www.biquge365.net/, https://www.d8zw.com/, https://www.bqg.info/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}',
     searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
@@ -319,9 +319,9 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_2',
-    name: '顶点中文 · 通用模板',
+    name: '顶点小说',
     base:
-        'https://www.23us.cc/, https://x23us.com/, https://dddxs.com/, https://www.dddxs.com/',
+        'https://www.wxsy.net/, https://www.xtxxs9.com/, https://www.0xs.net/',
     charset: 'utf8',
     searchUrl:
         '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
@@ -341,9 +341,9 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_3',
-    name: '69书吧 · 通用模板',
+    name: '69书吧',
     base:
-        'https://www.69shuba.com/, https://www.69shu.com/, https://69shuba.cx/',
+        'https://www.69shuba.com/, https://www.69shuba.cx/, https://www.69shu.com/',
     charset: 'utf8',
     searchUrl: '/search.php?searchkey={kw}|/search.php?keyword={kw}',
     searchListSel: '.search-list li|div.search-result li|.result-item',
@@ -363,7 +363,7 @@ const List<SourceRule> defaultRules = [
     id: 'bg_4',
     name: '新笔趣阁',
     base:
-        'https://www.xbiquge.info/, https://www.xbiquge.la/, https://www.xbiquge.cc/',
+        'https://www.xbiquge.info/, https://www.xbiquge.cc/, https://www.52bqg.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}',
     searchListSel: '.result-item|.result-item .bookbox',
@@ -383,7 +383,7 @@ const List<SourceRule> defaultRules = [
     id: 'bg_5',
     name: '全本小说',
     base:
-        'https://quanben5.com/, https://www.quanbenxiaoshuo.com/, https://quanben.cc/',
+        'https://quanben5.com/, https://www.dxmwx.org/, https://www.101kks.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
     searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
@@ -401,8 +401,9 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_6',
-    name: '顶点小说',
-    base: 'https://www.wxsy.net/, https://dddxs.net/, https://www.dddxs.net/',
+    name: '书海阁',
+    base:
+        'https://www.shuhaige.net/, https://xszj.org/, https://www.xiaoshuohu.com/',
     charset: 'utf8',
     searchUrl:
         '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
@@ -421,9 +422,9 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_7',
-    name: '爱看小说',
+    name: '香书笔尖系',
     base:
-        'https://www.aikanshu.com/, https://www.aikanxs.com/, https://www.aitui.com/',
+        'http://www.xbiquwk.com/, http://www.ibiqugu.net/, http://www.ujxsw.org/, http://www.99wx.info/, http://www.mcxs.la/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
     searchListSel: '.result-item|.search-list li|div.result-game-item',
@@ -441,8 +442,9 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_8',
-    name: '去读书',
-    base: 'https://www.qudushu.com/, https://www.qudushu.net/',
+    name: '少年小说网',
+    base:
+        'https://www.snxsw.com/, http://www.yeudusk.com/, https://www.96dushu.com/, http://www.dongtanxs.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
     searchListSel: '.result-item|.search-list li|div.result-game-item',
@@ -460,16 +462,17 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_9',
-    name: '和图书',
-    base: 'https://www.hetushu.com/, https://www.shuhaiwang.com/',
+    name: '哔哩轻小说',
+    base: 'https://www.linovelib.com/',
     charset: 'utf8',
-    searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
-    searchListSel: '.result-item|.search-list li|div.result-game-item',
-    titleSel: '.result-game-item-title a|h3 a|.s2 a',
-    authorSel: '.result-game-item-info p|.bookauthor|.s4',
-    coverSel: '.result-game-item-pic img|img',
+    searchUrl:
+        '/search.html?searchtype=all&keyword={kw}|/search.php?keyword={kw}',
+    searchListSel: '.bookbox|.result-item|li',
+    titleSel: 'h4 a|h3 a|.result-game-item-title a',
+    authorSel: '.bookauthor|span.s2|.result-game-item-info p',
+    coverSel: 'img',
     coverAttr: 'src',
-    bookUrlSel: '.result-game-item-title a|h3 a|.s2 a',
+    bookUrlSel: 'h4 a|h3 a|.result-game-item-title a',
     introSel: '.result-game-item-desc|.bookintro',
     tocUrl: '{bookUrl}',
     tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a',
@@ -479,8 +482,8 @@ const List<SourceRule> defaultRules = [
   ),
   SourceRule(
     id: 'bg_10',
-    name: '思路客',
-    base: 'https://www.siluke.com/, https://www.sudugu.co/',
+    name: '速读谷',
+    base: 'https://www.suduguu.com/, https://www.hetushu.com/',
     charset: 'utf8',
     searchUrl: '/search.php?keyword={kw}|/search?keyword={kw}',
     searchListSel: '.result-item|.search-list li|div.result-game-item',

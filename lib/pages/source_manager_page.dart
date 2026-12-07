@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
 import '../core/app_theme.dart';
+import '../core/utils.dart';
 import '../models/source.dart';
 import '../sources/legado_import.dart';
 import '../widgets/common.dart';
@@ -68,7 +69,26 @@ class SourceManagerPage extends StatelessWidget {
                       : null,
                 ),
               const SizedBox(height: 24),
-              const EmptyBooks(message: '点右上角新增规则源，可添加任意“搜索/目录/正文”模板'),
+              const EmptyBooks(message: '点右上角导入书源 JSON / 新增规则源'),
+              const SizedBox(height: 16),
+              Text('书源市场（复制链接 → 右上角「从网址导入」）：',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.sub)),
+              const SizedBox(height: 6),
+              const SelectableText(
+                'https://www.yckceo.com/yuedu/shuyuan\n'
+                'https://shuyuan.yiove.com/complex\n'
+                'https://yuedu.xiu2.xyz',
+                style: TextStyle(fontSize: 12, height: 1.5),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                  '同类阅读器（源阅读/阅读）都靠社区维护的书源生存：'
+                  '站点会挂，书源跟着换。内置源只是初始模板，失效属正常，导入新源即可。',
+                  style:
+                      TextStyle(fontSize: 11.5, color: theme.sub, height: 1.5)),
             ],
           ),
         ),
@@ -126,6 +146,12 @@ class SourceManagerPage extends StatelessWidget {
                 subtitle: const Text('直接粘贴书源内容'),
                 onTap: () => Navigator.pop(context, 'text'),
               ),
+              ListTile(
+                leading: const Icon(Icons.link_rounded),
+                title: const Text('从网址导入'),
+                subtitle: const Text('粘贴书源分享链接（网络导入）'),
+                onTap: () => Navigator.pop(context, 'url'),
+              ),
               const SizedBox(height: 10),
             ],
           ),
@@ -148,6 +174,15 @@ class SourceManagerPage extends StatelessWidget {
         messenger.showSnackBar(SnackBar(content: Text('选择文件失败：$e')));
         return;
       }
+    } else if (choice == 'url') {
+      final url = await _urlDialog(context);
+      if (url == null || url.trim().isEmpty) return;
+      try {
+        text = await fetchHtml(url.trim());
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text('下载书源失败：$e')));
+        return;
+      }
     } else {
       text = await _pasteDialog(context);
       if (text == null || text.trim().isEmpty) return;
@@ -162,6 +197,41 @@ class SourceManagerPage extends StatelessWidget {
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('导入失败：$e')));
     }
+  }
+
+  Future<String?> _urlDialog(BuildContext context) async {
+    final ctl = TextEditingController();
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('从网址导入书源'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: ctl,
+              keyboardType: TextInputType.url,
+              decoration:
+                  const InputDecoration(hintText: 'https://…/shuyuan.json'),
+            ),
+            const SizedBox(height: 10),
+            const SelectableText(
+              '书源市场（复制链接粘贴到上面）：\nhttps://www.yckceo.com/yuedu/shuyuan\nhttps://shuyuan.yiove.com/complex\nhttps://yuedu.xiu2.xyz',
+              style: TextStyle(fontSize: 11.5),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, ctl.text),
+              child: const Text('导入')),
+        ],
+      ),
+    );
+    ctl.dispose();
+    return res;
   }
 
   Future<String?> _pasteDialog(BuildContext context) async {

@@ -4,8 +4,11 @@ import 'package:provider/provider.dart';
 import '../core/app_state.dart';
 import '../core/utils.dart';
 import '../models/book.dart';
+import '../models/search_report.dart';
 import '../models/source.dart';
 import '../widgets/common.dart';
+import 'dart:async';
+
 import 'reader_page.dart';
 
 class BookDetailPage extends StatefulWidget {
@@ -137,6 +140,22 @@ class _BookDetailPageState extends State<BookDetailPage> {
     }
   }
 
+  Future<void> _switchSource() async {
+    final book = _book;
+    if (book == null) return;
+    final state = context.read<AppState>();
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => _SwitchSourceSheet(
+        title: book.title,
+        currentSourceId: book.sourceId,
+        state: state,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -185,6 +204,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
                               MaterialPageRoute(
                                   builder: (_) => ReaderPage(book: book))),
                           onDownload: _downloadAndImport,
+                          onSwitchSource: _switchSource,
                         ),
         ),
       ),
@@ -200,6 +220,7 @@ class _Detail extends StatelessWidget {
   final VoidCallback onShelf;
   final VoidCallback onRead;
   final VoidCallback onDownload;
+  final VoidCallback onSwitchSource;
   const _Detail({
     required this.book,
     required this.sourceName,
@@ -208,6 +229,7 @@ class _Detail extends StatelessWidget {
     required this.onShelf,
     required this.onRead,
     required this.onDownload,
+    required this.onSwitchSource,
   });
 
   @override
@@ -262,6 +284,8 @@ class _Detail extends StatelessWidget {
                       _btn(context, Icons.bookmark_add_outlined,
                           inShelf ? '已在书架' : '加入书架', onShelf),
                       _btn(context, Icons.play_arrow_rounded, '开始阅读', onRead),
+                      _btn(context, Icons.swap_horiz_rounded, '更换来源',
+                          onSwitchSource),
                       if (supportsDownload)
                         _btn(context, Icons.download_rounded, '下载整本',
                             onDownload),
@@ -330,6 +354,147 @@ class _Detail extends StatelessWidget {
                     color: scheme.onSurface)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 「更换来源」底部弹窗：用书名跨源搜索，列出其它源的候选结果。
+class _SwitchSourceSheet extends StatefulWidget {
+  final String title;
+  final String currentSourceId;
+  final AppState state;
+  const _SwitchSourceSheet({
+    required this.title,
+    required this.currentSourceId,
+    required this.state,
+  });
+
+  @override
+  State<_SwitchSourceSheet> createState() => _SwitchSourceSheetState();
+}
+
+class _SwitchSourceSheetState extends State<_SwitchSourceSheet> {
+  final Map<String, SearchUpdate> _reports = {};
+  StreamSubscription<SearchUpdate>? _sub;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = widget.state.searchStream(widget.title).listen((u) {
+      if (!mounted) return;
+      setState(() => _reports[u.sourceId] = u);
+    }, onDone: () {
+      if (mounted) setState(() => _loading = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  bool _match(SearchResult r) {
+    final t = r.title.replaceAll(RegExp(r'\s'), '');
+    final b = widget.title.replaceAll(RegExp(r'\s'), '');
+    return t.contains(b) || b.contains(t);
+  }
+
+  List<SearchResult> get _candidates {
+    final out = <SearchResult>[];
+    for (final u in _reports.values) {
+      if (u.status != SearchStatus.success) continue;
+      if (u.sourceId == widget.currentSourceId) continue;
+      for (final r in u.results) {
+        if (_match(r)) {
+          out.add(r);
+          break; // 每个源取第一个匹配项
+        }
+      }
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = widget.state.theme;
+    final c = theme.ink;
+    final candidates = _candidates;
+    return Container(
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 12),
+          Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: theme.line, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: 12),
+          Text('更换来源 · “${widget.title}”',
+              style: TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w700, color: c)),
+          const SizedBox(height: 4),
+          Text(_loading ? '正在其它书源搜索同名书…' : '搜索完成',
+              style: TextStyle(fontSize: 12, color: theme.sub)),
+          const Divider(height: 18),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              children: [
+                if (candidates.isEmpty && !_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                        child: Text('其它源暂未找到同名书',
+                            style: TextStyle(color: theme.sub))),
+                  )
+                else
+                  for (final r in candidates)
+                    ListTile(
+                      dense: true,
+                      leading: BookCover(
+                          url: r.cover, width: 40, height: 54, radius: 8),
+                      title: Text(r.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, color: c)),
+                      subtitle: Text(
+                          '${r.author.isEmpty ? '未知作者' : r.author} · ${_reports[r.sourceId]?.sourceName ?? r.sourceId}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11.5, color: c.withOpacity(0.5))),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => BookDetailPage(result: r)),
+                        );
+                      },
+                    ),
+                if (_loading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Center(
+                        child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

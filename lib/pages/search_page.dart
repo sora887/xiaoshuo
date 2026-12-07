@@ -212,7 +212,8 @@ class _SearchBar extends StatelessWidget {
                   Expanded(
                     child: TextField(
                       controller: controller,
-                      autofocus: autofocus,
+                      // 不用 autofocus：真机实测（澎湃OS/Mali 机型）推送路由时
+                      // 立即建立输入法连接会抛 Null check（release 构建期）。
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => onSearch(),
                       style: TextStyle(fontSize: 15, color: scheme.onSurface),
@@ -221,9 +222,9 @@ class _SearchBar extends StatelessWidget {
                         hintStyle:
                             TextStyle(color: scheme.onSurface.withOpacity(0.4)),
                         border: InputBorder.none,
-                        isCollapsed: true,
+                        isDense: true,
                         contentPadding:
-                            const EdgeInsets.symmetric(vertical: 13),
+                            const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
