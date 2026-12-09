@@ -43,7 +43,8 @@ class _DiagErrorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = '${details.exception}';
+    final stackLines = details.stack.toString().split('\n').take(10).join('\n');
+    final text = '${details.exception}\n\n$stackLines';
     return Material(
       color: const Color(0xFFFFF7F5),
       borderRadius: BorderRadius.circular(18),

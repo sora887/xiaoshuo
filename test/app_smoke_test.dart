@@ -39,7 +39,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsOneWidget);
+    // 搜索栏使用 widgets 层的 EditableText（绕开 Material TextField 在
+    // 部分 ROM 上的构建期 null check）。
+    expect(find.byType(EditableText), findsOneWidget);
     expect(find.text('输入关键词开始搜索'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -22,6 +22,7 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final _controller = TextEditingController();
+  final _focusNode = FocusNode();
   StreamSubscription<SearchUpdate>? _sub;
   int _token = 0;
   bool _loading = false;
@@ -44,6 +45,7 @@ class _SearchPageState extends State<SearchPage> {
   void dispose() {
     _sub?.cancel();
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -105,8 +107,8 @@ class _SearchPageState extends State<SearchPage> {
             children: [
               _SearchBar(
                 controller: _controller,
+                focusNode: _focusNode,
                 loading: _loading,
-                autofocus: widget.initialKeyword == null,
                 onSearch: () => _doSearch(_controller.text),
               ),
               Padding(
@@ -173,13 +175,13 @@ class _SearchPageState extends State<SearchPage> {
 
 class _SearchBar extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode focusNode;
   final bool loading;
-  final bool autofocus;
   final VoidCallback onSearch;
   const _SearchBar({
     required this.controller,
+    required this.focusNode,
     required this.loading,
-    required this.autofocus,
     required this.onSearch,
   });
 
@@ -199,6 +201,8 @@ class _SearchBar extends StatelessWidget {
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
+              height: 44,
+              alignment: Alignment.centerLeft,
               decoration: BoxDecoration(
                 color: scheme.surface.withOpacity(0.85),
                 borderRadius: BorderRadius.circular(22),
@@ -210,22 +214,40 @@ class _SearchBar extends StatelessWidget {
                       size: 20, color: scheme.onSurface.withOpacity(0.5)),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: TextField(
-                      controller: controller,
-                      // 不用 autofocus：真机实测（澎湃OS/Mali 机型）推送路由时
-                      // 立即建立输入法连接会抛 Null check（release 构建期）。
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => onSearch(),
-                      style: TextStyle(fontSize: 15, color: scheme.onSurface),
-                      decoration: InputDecoration(
-                        hintText: '搜索书名 / 作者',
-                        hintStyle:
-                            TextStyle(color: scheme.onSurface.withOpacity(0.4)),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 12),
-                      ),
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: controller,
+                          builder: (_, v, __) => v.text.isEmpty
+                              ? Text('搜索书名 / 作者',
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      color:
+                                          scheme.onSurface.withOpacity(0.35)))
+                              : const SizedBox.shrink(),
+                        ),
+                        // 用 widgets 层的 EditableText 替代 Material TextField：
+                        // 真机实测部分 ROM 上 Material TextField 构建即抛
+                        // "Null check operator used on a null value"（release）。
+                        EditableText(
+                          controller: controller,
+                          focusNode: focusNode,
+                          style: TextStyle(
+                              fontSize: 15,
+                              color: scheme.onSurface,
+                              height: 1.1),
+                          cursorColor: scheme.onSurface.withOpacity(0.7),
+                          backgroundCursorColor:
+                              scheme.onSurface.withOpacity(0.25),
+                          keyboardType: TextInputType.text,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => onSearch(),
+                          maxLines: 1,
+                          autofocus: false,
+                          cursorWidth: 1.6,
+                        ),
+                      ],
                     ),
                   ),
                   ValueListenableBuilder<TextEditingValue>(
