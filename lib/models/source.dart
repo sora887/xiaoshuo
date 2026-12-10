@@ -172,21 +172,43 @@ class RuleSource extends BookSource {
   String abs(String u, [String? base]) => resolveUrl(base ?? bases.first, u);
 
   /// 依次尝试所有域名，返回第一个成功的结果。
-  Future<T> _tryAll<T>(Future<T> Function(String base) run) async {
-    Object? lastErr;
+  /// 每个域名限时 4 秒，失败原因逐域名记录——报错要能告诉用户哪个域名、
+  /// 为什么挂了，而不是一句笼统的"所有域名均失败"。
+  Future<T> _tryAll<T>(Future<T> Function(String base) run,
+      {Duration perDomain = const Duration(seconds: 4)}) async {
+    final reasons = <String>[];
     for (final b in bases) {
+      final host = Uri.tryParse(b)?.host ?? b;
       try {
-        return await run(b);
+        return await run(b).timeout(perDomain);
       } catch (e) {
-        lastErr = e;
+        reasons.add('$host：${_shortErr(e)}');
       }
     }
-    throw Exception('${rule.name}：所有域名均失败（$lastErr）');
+    throw Exception('${rule.name}｜${reasons.join('；')}');
   }
 
-  Future<String> _fetch(String url, {String? referer}) async {
+  static String _shortErr(Object e) {
+    final t = e.toString();
+    if (t.contains('TimeoutException') || t.contains('timeout')) return '超时';
+    if (t.contains('HTTP 403')) return '403反爬';
+    if (t.contains('HTTP 404')) return '404路径不存在';
+    if (t.contains('HTTP 5')) return '站点服务异常';
+    if (t.contains('Handshake') || t.contains('handshake')) return 'TLS握手失败';
+    if (t.contains('Connection refused')) return '连接被拒';
+    if (t.contains('Connection reset') || t.contains('Failed host lookup')) {
+      return '域名可能已失效';
+    }
+    if (t.contains('未匹配到结果') || t.contains('未匹配')) return '页面能打开但规则没匹配';
+    return t.length > 40 ? '${t.substring(0, 40)}…' : t;
+  }
+
+  Future<String> _fetch(String url,
+      {String? referer, Duration? timeout}) async {
     final html = await fetchHtml(url,
-        charset: rule.charset, referer: referer ?? bases.first);
+        charset: rule.charset,
+        referer: referer ?? bases.first,
+        timeout: timeout ?? const Duration(seconds: 8));
     if (html.isEmpty) throw Exception('源 $name 返回空内容');
     return html;
   }

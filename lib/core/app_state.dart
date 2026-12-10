@@ -297,8 +297,10 @@ class AppState extends ChangeNotifier {
       StreamController<SearchUpdate> out, void Function() onDone) async {
     final sw = Stopwatch()..start();
     try {
+      // 一条规则要轮试多个域名（每个 4 秒），总预算给到 15 秒，
+      // 否则域名轮试还没跑完就被外层掐死，永远显示"超时"。
       final results =
-          await source.search(query).timeout(const Duration(seconds: 9));
+          await source.search(query).timeout(const Duration(seconds: 15));
       if (!out.isClosed) {
         out.add(SearchUpdate(
           sourceId: source.id,
@@ -328,13 +330,20 @@ class AppState extends ChangeNotifier {
   String _friendlyError(Object e) {
     final text = e.toString();
     if (text.contains('TimeoutException') || text.contains('timeout'))
-      return '请求超时（9 秒）';
+      return '请求超时（15 秒，域名轮试未全部完成）';
     if (text.contains('HTTP 403')) return '站点拒绝访问（HTTP 403，可能触发反爬）';
     if (text.contains('HTTP 404')) return '搜索地址不存在（HTTP 404，规则或域名可能变更）';
     if (text.contains('SocketException') || text.contains('Failed host lookup'))
       return '网络连接失败，请检查网络或代理';
     if (text.contains('人机验证') || text.contains('Just a moment'))
       return '触发人机验证，请稍后重试或换源';
+    // 域名轮试的逐域名原因原样透出（"书源名｜域名1：403反爬；域名2：超时"）。
+    if (text.contains('｜')) {
+      final body = text.contains('Exception: ')
+          ? text.substring(text.indexOf('Exception: ') + 11)
+          : text;
+      return body.length > 120 ? '${body.substring(0, 120)}…' : body;
+    }
     return text.length > 100 ? '${text.substring(0, 100)}…' : text;
   }
 

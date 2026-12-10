@@ -13,6 +13,7 @@ Future<String> fetchHtml(
   String charset = 'utf8',
   String? referer,
   Map<String, String>? headers,
+  Duration timeout = const Duration(seconds: 20),
 }) async {
   final uri = Uri.parse(url);
   final resp = await http.get(
@@ -25,7 +26,7 @@ Future<String> fetchHtml(
       if (referer != null) 'Referer': referer,
       ...?headers,
     },
-  ).timeout(const Duration(seconds: 20));
+  ).timeout(timeout);
 
   if (resp.statusCode != 200) {
     throw Exception('请求失败（HTTP ${resp.statusCode}）');

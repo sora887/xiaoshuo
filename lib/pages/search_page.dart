@@ -362,7 +362,7 @@ class _ReportPanel extends StatelessWidget {
       case SearchStatus.error:
       case SearchStatus.unavailable:
         final e = u.error ?? '失败';
-        return e.length > 14 ? '${e.substring(0, 14)}…' : e;
+        return e.length > 22 ? '${e.substring(0, 22)}…' : e;
     }
   }
 }
