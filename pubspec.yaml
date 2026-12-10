@@ -1,1 +1,32 @@
-name: xingqiong_wenkudescription: "星穹斁E��E— E支持多书源、可换源、本地导入、�E定义壁纸与多主题的小说阁E��器、Epublish_to: 'none'version: 1.0.8+9environment:  sdk: '>=3.4.0 <4.0.0'dependencies:  flutter:    sdk: flutter  flutter_localizations:    sdk: flutter  provider: ^6.1.2  http: ^1.2.2  html: ^0.15.4  fast_gbk: ^1.0.0  shared_preferences: ^2.3.2  path_provider: ^2.1.4  file_picker: ^8.1.2  archive: ^3.6.1  webview_flutter: ^4.10.0dev_dependencies:  flutter_test:    sdk: flutter  flutter_lints: ^4.0.0flutter:  uses-material-design: true  assets:    - assets/icon/app_logo.png
+name: xingqiong_wenku
+description: "星穹文库 —— 支持多书源、可换源、本地导入、自定义壁纸与多主题的小说阅读器。"
+publish_to: 'none'
+version: 1.0.8+9
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.2
+  http: ^1.2.2
+  html: ^0.15.4
+  fast_gbk: ^1.0.0
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.4
+  file_picker: ^8.1.2
+  archive: ^3.6.1
+  webview_flutter: ^4.10.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/app_logo.png
