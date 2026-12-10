@@ -175,7 +175,7 @@ class RuleSource extends BookSource {
   /// 每个域名限时 4 秒，失败原因逐域名记录——报错要能告诉用户哪个域名、
   /// 为什么挂了，而不是一句笼统的"所有域名均失败"。
   Future<T> _tryAll<T>(Future<T> Function(String base) run,
-      {Duration perDomain = const Duration(seconds: 4)}) async {
+      {Duration perDomain = const Duration(seconds: 14)}) async {
     final reasons = <String>[];
     for (final b in bases) {
       final host = Uri.tryParse(b)?.host ?? b;
@@ -205,23 +205,91 @@ class RuleSource extends BookSource {
 
   Future<String> _fetch(String url,
       {String? referer, Duration? timeout}) async {
-    final html = await fetchHtml(url,
+    // 走智能抓取：HTTP 被 403/Cloudflare 拦时自动切 WebView 浏览器内核。
+    final html = await fetchHtmlSmart(url,
         charset: rule.charset,
         referer: referer ?? bases.first,
-        timeout: timeout ?? const Duration(seconds: 8));
+        timeout: timeout ?? const Duration(seconds: 6));
     if (html.isEmpty) throw Exception('源 $name 返回空内容');
     return html;
   }
 
   dom.Document _doc(String html) => parser.parse(html);
 
+  // —— 全站通用兜底：笔趣阁系大多是帝国CMS，搜索路径/结构高度一致 ——
+  static const _defSearchTpl = [
+    '/search.php?keyword={kw}',
+    '/modules/article/search.php?searchkey={kw}',
+    '/search.php?searchkey={kw}',
+    '/search.html?searchtype=all&keyword={kw}',
+    '/so.php?keyword={kw}',
+    '/search?keyword={kw}',
+  ];
+  static const _defList = [
+    '.result-item',
+    '.result-item .bookbox',
+    'div.result-game-item',
+    'table.grid tr',
+    'table tr',
+  ];
+  static const _defTitle = [
+    '.result-game-item-title a',
+    'h3 a',
+    '.bookbox h4 a',
+    'dt a',
+    'td a',
+  ];
+  static const _defAuthor = [
+    '.result-game-item-info p',
+    '.bookauthor',
+    'span.s2',
+    'td',
+  ];
+  static const _defToc = [
+    '#list dd a',
+    '#list dl dd a',
+    'div.listmain dl dd a',
+    'dl dd a',
+    '.listmain dd a',
+    'ul.chapter li a',
+  ];
+  static const _defContent = [
+    '#content',
+    '.content',
+    'div.chapter-content',
+    '#booktxt',
+    '.booktxt',
+    '#chaptercontent',
+  ];
+
+  List<String> _union(String ruleSel, List<String> defaults) {
+    final out = <String>[..._selList(ruleSel)];
+    for (final d in defaults) {
+      if (!out.contains(d)) out.add(d);
+    }
+    return out;
+  }
+
+  String _pickList(dom.Element e, List<String> sels, String attr) {
+    for (final s in sels) {
+      final el = e.querySelector(s);
+      if (el == null) continue;
+      final v = attr.isNotEmpty
+          ? (el.attributes[attr]?.trim() ?? '')
+          : el.text.trim();
+      if (v.isNotEmpty) return v;
+    }
+    return '';
+  }
+
   @override
   Future<List<SearchResult>> search(String keyword) async {
-    final templates = rule.searchUrl
-        .split('|')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final templates = _union(rule.searchUrl, _defSearchTpl);
+    final listSels = _union(rule.searchListSel, _defList);
+    final titleSels = _union(rule.titleSel, _defTitle);
+    final urlSels = _union(rule.bookUrlSel, _defTitle);
+    final authorSels = _union(rule.authorSel, _defAuthor);
+    final coverSels = _union(rule.coverSel, const ['img']);
     return _tryAll((base) async {
       Object? lastErr;
       for (final tpl in templates) {
@@ -230,19 +298,19 @@ class RuleSource extends BookSource {
               abs(tpl.replaceAll('{kw}', Uri.encodeComponent(keyword)), base);
           final doc = _doc(await _fetch(url, referer: base));
           final out = <SearchResult>[];
-          for (final sel in _selList(rule.searchListSel)) {
+          for (final sel in listSels) {
             for (final e in doc.querySelectorAll(sel)) {
-              final title = _pick(e, rule.titleSel, '');
-              final href = _pick(e, rule.bookUrlSel, 'href');
-              if (title.isEmpty || href.isEmpty) continue;
+              final title = _pickList(e, titleSels, '');
+              final href = _pickList(e, urlSels, 'href');
+              if (title.isEmpty || href.isEmpty || title.length > 80) continue;
+              if (href.contains('javascript')) continue;
+              final cover = _pickList(e, coverSels, rule.coverAttr);
               out.add(SearchResult(
                 sourceId: id,
                 bookId: abs(href, base),
                 title: title,
-                author: _pick(e, rule.authorSel, ''),
-                cover: _pick(e, rule.coverSel, rule.coverAttr).isEmpty
-                    ? null
-                    : abs(_pick(e, rule.coverSel, rule.coverAttr), base),
+                author: _pickList(e, authorSels, ''),
+                cover: cover.isEmpty ? null : abs(cover, base),
                 intro: _pick(e, rule.introSel, ''),
               ));
             }
@@ -261,7 +329,7 @@ class RuleSource extends BookSource {
   List<Chapter> _chapters(dom.Document doc, String base) {
     final out = <Chapter>[];
     var i = 0;
-    for (final sel in _selList(rule.tocListSel)) {
+    for (final sel in _union(rule.tocListSel, _defToc)) {
       for (final e in doc.querySelectorAll(sel)) {
         final a = e.localName == 'a' ? e : e.querySelector('a');
         final h = a?.attributes['href']?.trim() ?? '';
@@ -301,7 +369,7 @@ class RuleSource extends BookSource {
     return _tryAll((base) async {
       final url = rule.contentUrl.replaceAll('{chapterUrl}', chapter.id);
       final doc = _doc(await _fetch(url, referer: base));
-      for (final sel in _selList(rule.contentSel)) {
+      for (final sel in _union(rule.contentSel, _defContent)) {
         final el = doc.querySelector(sel);
         if (el == null) continue;
         final t = cleanChapterText(htmlToText(el.outerHtml));
@@ -323,15 +391,17 @@ const List<SourceRule> defaultRules = [
     id: 'bg_1',
     name: '笔趣阁通用',
     base:
-        'https://www.xbiquge.info/, https://www.52bqg.com/, https://www.xbiquge.cc/, https://www.biquge365.net/, https://www.d8zw.com/, https://www.bqg.info/',
+        'https://www.xbiquge.info/, https://www.52bqg.com/, https://www.xbiquge.cc/, https://www.biquge365.net/, https://www.d8zw.com/, https://www.bqg.info/, http://www.xbiquge.la/, http://www.bqg5200.com/, https://www.xbiquge.com/, https://www.qudushu.com/, https://www.aikanshu.com/',
     charset: 'utf8',
-    searchUrl: '/search.php?keyword={kw}',
-    searchListSel: '.result-item|.result-item .bookbox|div.result-game-item',
-    titleSel: '.result-game-item-title a|h3 a|.bookbox h4 a|dt a',
-    authorSel: '.result-game-item-info p|.bookauthor|span.s2',
+    searchUrl:
+        '/search.php?keyword={kw}|/modules/article/search.php?searchkey={kw}|/search.php?searchkey={kw}|/search.html?searchtype=all&keyword={kw}|/so.php?keyword={kw}|/search?keyword={kw}',
+    searchListSel:
+        '.result-item|.result-item .bookbox|div.result-game-item|table.grid tr|table tr',
+    titleSel: '.result-game-item-title a|h3 a|.bookbox h4 a|dt a|td a',
+    authorSel: '.result-game-item-info p|.bookauthor|span.s2|td',
     coverSel: '.result-game-item-pic img|.bookbox img|img',
     coverAttr: 'src',
-    bookUrlSel: '.result-game-item-title a|h3 a|.bookbox h4 a|dt a',
+    bookUrlSel: '.result-game-item-title a|h3 a|.bookbox h4 a|dt a|td a',
     introSel: '.result-game-item-desc|.bookintro|span.s3',
     tocUrl: '{bookUrl}',
     tocListSel: '#list dd a|#list dl dd a|div.listmain dl dd a|dl dd a',

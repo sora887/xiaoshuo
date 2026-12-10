@@ -297,10 +297,10 @@ class AppState extends ChangeNotifier {
       StreamController<SearchUpdate> out, void Function() onDone) async {
     final sw = Stopwatch()..start();
     try {
-      // 一条规则要轮试多个域名（每个 4 秒），总预算给到 15 秒，
-      // 否则域名轮试还没跑完就被外层掐死，永远显示"超时"。
+      // 一条规则要轮试多个域名，命中 Cloudflare 时还要走 WebView（浏览器内核），
+      // 总预算给到 26 秒，否则域名轮试/验证还没跑完就被外层掐死。
       final results =
-          await source.search(query).timeout(const Duration(seconds: 15));
+          await source.search(query).timeout(const Duration(seconds: 26));
       if (!out.isClosed) {
         out.add(SearchUpdate(
           sourceId: source.id,

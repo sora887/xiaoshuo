@@ -32,6 +32,17 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// webview_flutter_android 的 Kotlin 源码会触发 AGP 9.3 的 lint 崩溃
+// （"Unexpected failure during lint analysis"，lint 自身的 bug），直接关掉 lint 任务。
+subprojects {
+    tasks.configureEach {
+        val n = name.lowercase()
+        if (n.contains("lintvital") || n.contains("lintanalyze") || n == "lint") {
+            enabled = false
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

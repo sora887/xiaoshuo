@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/app_state.dart';
+import 'core/webview_fetch.dart';
 import 'pages/home_page.dart';
 
 /// 最近的运行时错误，持久化到 SharedPreferences，可在「我的 → 诊断信息」查看。
@@ -99,6 +100,7 @@ class XingqiongApp extends StatelessWidget {
         builder: (context, state, _) {
           return MaterialApp(
             title: '星穹文库',
+            navigatorKey: appNavigatorKey,
             debugShowCheckedModeBanner: false,
             theme: state.theme.material(),
             locale: const Locale('zh', 'CN'),

@@ -4,8 +4,40 @@ import 'dart:typed_data';
 import 'package:fast_gbk/fast_gbk.dart';
 import 'package:http/http.dart' as http;
 
+import 'webview_fetch.dart';
+
 const String _ua =
     'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
+
+/// 智能抓取：先走 HTTP；被 Cloudflare / 403 拦截时自动改用 WebView（真实浏览器内核）。
+///
+/// 这是同类阅读器（Legado「浏览器探测」）对付 5 秒盾 / JS Challenge 的标准做法：
+/// 纯 HTTP 永远拿不到 cf_clearance，只有浏览器内核能通过验证。
+Future<String> fetchHtmlSmart(
+  String url, {
+  String charset = 'utf8',
+  String? referer,
+  Duration timeout = const Duration(seconds: 8),
+}) async {
+  final wv = WebViewFetcher.instance;
+
+  // 该域名已知需要 WebView：直接走浏览器，省掉一次必败的 HTTP。
+  if (!wv.needsWebView(url)) {
+    try {
+      final html = await fetchHtml(url,
+          charset: charset, referer: referer, timeout: timeout);
+      if (!looksLikeChallenge(html)) return html;
+    } catch (e) {
+      final t = e.toString();
+      final blocked = t.contains('HTTP 403') || t.contains('HTTP 503');
+      if (!blocked) rethrow; // 超时/404/连接失败交给上层按域名轮试
+    }
+  }
+
+  final html = await wv.fetch(url);
+  if (html != null && html.trim().isNotEmpty) return html;
+  throw Exception('被 Cloudflare/人机验证拦截，浏览器内核也未通过');
+}
 
 /// 拉取网页并解码。charset 支持 'utf8' / 'gbk'；自动兜底。
 Future<String> fetchHtml(
