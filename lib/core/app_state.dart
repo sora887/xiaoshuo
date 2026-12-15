@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/book.dart';
 import '../models/search_report.dart';
 import '../models/source.dart';
+import '../sources/builtin_books.dart';
 import '../sources/local_import.dart';
 import '../sources/source_manager.dart';
 import 'app_theme.dart';
@@ -79,6 +80,31 @@ class AppState extends ChangeNotifier {
     enabledRuleIds
       ..clear()
       ..addAll(p.getStringList('enabledRuleIds') ?? const []);
+
+    // 在线站点普遍反爬/关站：默认全部关闭，避免每次搜索刷一屏失败。
+    // 用户可在「书源管理」里按需单独启用（启用是显式动作）。
+    if (!p.containsKey('sourcesInitialized')) {
+      for (final s in allSources()) {
+        disabledSourceIds.add(s.id);
+      }
+      await p.setBool('sourcesInitialized', true);
+      // 必须持久化，否则下次启动会重新读回空列表、在线源又被打开。
+      await p.setStringList('disabledSourceIds', disabledSourceIds.toList());
+    }
+
+    // 内置公版书：首次启动自动导入书架，装上就能读、就能搜到结果。
+    if (!p.containsKey('builtinBooksImported')) {
+      try {
+        final books = await loadBuiltinBooks(localLibrary);
+        for (final b in books) {
+          if (!inShelf(b.id)) shelf.insert(0, b);
+        }
+        await p.setBool('builtinBooksImported', true);
+        await p.setStringList('shelf', shelf.map((b) => b.encode()).toList());
+      } catch (_) {
+        // 内置书解析失败不影响其它功能。
+      }
+    }
     notifyListeners();
   }
 
@@ -330,7 +356,7 @@ class AppState extends ChangeNotifier {
   String _friendlyError(Object e) {
     final text = e.toString();
     if (text.contains('TimeoutException') || text.contains('timeout'))
-      return '请求超时（15 秒，域名轮试未全部完成）';
+      return '请求超时（26 秒，域名轮试未全部完成）';
     if (text.contains('HTTP 403')) return '站点拒绝访问（HTTP 403，可能触发反爬）';
     if (text.contains('HTTP 404')) return '搜索地址不存在（HTTP 404，规则或域名可能变更）';
     if (text.contains('SocketException') || text.contains('Failed host lookup'))

@@ -115,7 +115,10 @@ class _SearchPageState extends State<SearchPage> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Row(
                   children: [
-                    Text('搜索范围：本地书架 + $onlineCount 个在线源',
+                    Text(
+                        onlineCount == 0
+                            ? '搜索范围：本地 / 内置书库'
+                            : '搜索范围：本地书架 + $onlineCount 个在线源',
                         style: TextStyle(fontSize: 11.5, color: theme.sub)),
                     const Spacer(),
                     if (_loading)

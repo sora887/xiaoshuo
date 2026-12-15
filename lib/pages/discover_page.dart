@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
+import '../models/book.dart';
 import '../widgets/common.dart';
 import 'local_page.dart';
 import 'reader_page.dart';
@@ -11,7 +12,7 @@ import 'source_manager_page.dart';
 class DiscoverPage extends StatelessWidget {
   const DiscoverPage({super.key});
 
-  static const _hotWords = ['斗破苍穹', '三体', '无职转生', '龙族', '遮天', '诡秘之主'];
+  static const _hotWords = ['西游记', '三国演义', '世说新语'];
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +38,18 @@ class DiscoverPage extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const SourceManagerPage()),
               ),
             ),
+            const SizedBox(height: 22),
+            const SectionHeader(eyebrow: 'BUILT-IN LIBRARY', title: '内置书库'),
+            const SizedBox(height: 6),
+            Text('公有领域精校文本，无需联网，装好即可读',
+                style: TextStyle(fontSize: 12, color: theme.sub)),
+            const SizedBox(height: 12),
+            for (final b in state.shelf.where((b) => b.sourceName == '内置书库'))
+              _BuiltinRow(
+                  book: b,
+                  onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => ReaderPage(book: b)),
+                      )),
             const SizedBox(height: 22),
             const SectionHeader(eyebrow: 'QUICK START'),
             const SizedBox(height: 12),
@@ -113,6 +126,56 @@ class DiscoverPage extends StatelessWidget {
   void _openSearch(BuildContext context, {String? keyword}) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => SearchPage(initialKeyword: keyword)),
+    );
+  }
+}
+
+/// 内置书库条目：点开直接进阅读器。
+class _BuiltinRow extends StatelessWidget {
+  final BookMeta book;
+  final VoidCallback onTap;
+  const _BuiltinRow({required this.book, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme.onSurface;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 62,
+              decoration: BoxDecoration(
+                color: c.withOpacity(0.06),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: c.withOpacity(0.14)),
+              ),
+              child: Icon(Icons.auto_stories_rounded,
+                  size: 24, color: c.withOpacity(0.45)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(book.title,
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w600, color: c)),
+                  const SizedBox(height: 3),
+                  Text('${book.author} · ${book.chapters.length} 章 · 内置',
+                      style:
+                          TextStyle(fontSize: 12, color: c.withOpacity(0.5))),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.withOpacity(0.35)),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,7 +1,7 @@
 name: xingqiong_wenku
 description: "星穹文库 —— 支持多书源、可换源、本地导入、自定义壁纸与多主题的小说阅读器。"
 publish_to: 'none'
-version: 1.0.8+9
+version: 1.0.9+10
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -30,3 +30,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/app_logo.png
+    - assets/books/xiyouji.txt
+    - assets/books/sanguoyanyi.txt
+    - assets/books/shishuoxinyu.txt
